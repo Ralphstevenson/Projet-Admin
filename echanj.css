@@ -1,41 +1,455 @@
-#sec-echanj #admin-reject-minit-modal .btn-reject-minit{border:1px solid #ef4444;background:#ef4444;color:#fff;box-shadow:0 5px 18px rgba(239,68,68,.15)}
-#sec-echanj #admin-reject-minit-modal .btn-reject-minit:hover{background:#dc2626;border-color:#dc2626;transform:translateY(-1px)}
-#sec-echanj button:focus-visible,#sec-echanj input:focus-visible{outline:2px solid var(--em-green);outline-offset:3px}
+/* =====================================================
+   ÉCHANJ PLUS — ADMIN
+   DEMANN ECHANJ MINIT
+===================================================== */
 
-@keyframes em-modal-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.admin-section {
+  --admin-green: #00e676;
+  --admin-green-dark: #00b85c;
+  --admin-navy: #03132f;
+  --admin-card: rgba(5, 25, 52, 0.94);
+  --admin-text: #f8fafc;
+  --admin-muted: #9fb4c8;
+  --admin-border: rgba(255, 255, 255, 0.09);
 
-@media(max-width:900px){
-  #sec-echanj{padding:16px}
-  #sec-echanj #admin-echanj-minit-box{padding:18px}
-  #sec-echanj .admin-minit-stats{gap:10px}
-  #sec-echanj .admin-minit-stats>div{padding:14px}
+  color: var(--admin-text);
+  font-family: "Segoe UI", Arial, sans-serif;
 }
-@media(max-width:600px){
-  #sec-echanj{padding:12px}
-  #sec-echanj .dashboard-header{margin-bottom:16px}
-  #sec-echanj .dashboard-header h2{font-size:22px}
-  #sec-echanj .dashboard-header p{font-size:13px}
-  #sec-echanj #admin-echanj-minit-box{padding:13px;border-radius:16px}
-  #sec-echanj .admin-minit-stats{grid-template-columns:1fr;gap:9px;margin-bottom:17px}
-  #sec-echanj .admin-minit-stats>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px}
-  #sec-echanj .admin-minit-stats strong{margin:0;text-align:right;font-size:20px}
-  #sec-echanj .admin-minit-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-bottom:16px}
-  #sec-echanj .admin-minit-toolbar button{width:100%;min-width:0;padding:11px 8px}
-  #sec-echanj #admin-minit-search{grid-column:1/-1;width:100%;min-width:0;margin-top:3px}
-  #sec-echanj #admin-echanj-minit-list>article,#sec-echanj #admin-echanj-minit-list>.minit-request-card,#sec-echanj #admin-echanj-minit-list>.admin-request-card,#sec-echanj #admin-echanj-minit-list>.echanj-request-card,#sec-echanj #admin-echanj-minit-list>.request-card,#sec-echanj #admin-echanj-minit-list>.transaction-card{padding:14px;border-radius:13px}
-  #sec-echanj #admin-reject-minit-modal{padding:12px}
-  #sec-echanj #admin-reject-minit-modal .modal-content{padding:25px 19px;border-radius:17px}
-  #sec-echanj #admin-reject-minit-modal h3{font-size:19px}
-  #sec-echanj #admin-reject-minit-modal .modal-actions-row{display:grid;grid-template-columns:1fr 1fr}
-  #sec-echanj #admin-reject-minit-modal .btn-secondary,#sec-echanj #admin-reject-minit-modal .btn-reject-minit{width:100%;padding:11px 8px}
+
+/* TIT SEKSYON */
+
+.admin-section h2 {
+  color: #ffffff;
+  font-weight: 800;
 }
-@media(max-width:360px){
-  #sec-echanj{padding:8px}
-  #sec-echanj #admin-echanj-minit-box{padding:10px}
-  #sec-echanj .admin-minit-stats>div{align-items:flex-start;flex-direction:column;gap:5px}
-  #sec-echanj .admin-minit-stats strong{text-align:left}
-  #sec-echanj #admin-reject-minit-modal .modal-actions-row{grid-template-columns:1fr}
+
+/* LIS TRANZAKSYON */
+
+#admin-echanj-minit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  margin-top: 20px;
 }
-@media(prefers-reduced-motion:reduce){
-  #sec-echanj *,#sec-echanj *::before,#sec-echanj *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+/* KAT TRANZAKSYON */
+
+#admin-echanj-minit-list .admin-tx-card {
+  position: relative;
+  overflow: hidden;
+
+  width: 100%;
+  padding: 22px;
+  box-sizing: border-box;
+
+  background: linear-gradient(
+    145deg,
+    rgba(7, 29, 59, 0.97),
+    rgba(3, 19, 47, 0.97)
+  );
+
+  border: 1px solid var(--admin-border);
+  border-radius: 22px;
+
+  box-shadow:
+    0 15px 35px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+
+  animation: adminTxFadeIn 0.4s ease both;
+}
+
+#admin-echanj-minit-list .admin-tx-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0, 230, 118, 0.22);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28);
+}
+
+/* TI Liy KOULE SOU KAT LA */
+
+#admin-echanj-minit-list .admin-tx-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22px;
+  right: 22px;
+  height: 3px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--admin-green),
+    #8affc4,
+    transparent
+  );
+
+  border-radius: 0 0 10px 10px;
+}
+
+/* KAT AN ATANT */
+
+#admin-echanj-minit-list .admin-tx-card.status-pending {
+  border-color: rgba(245, 196, 81, 0.20);
+}
+
+#admin-echanj-minit-list
+.admin-tx-card.status-pending::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #f5c451,
+    #ffe29a,
+    transparent
+  );
+}
+
+/* KAT APWOUVE */
+
+#admin-echanj-minit-list .admin-tx-card.status-approved {
+  border-color: rgba(0, 230, 118, 0.20);
+}
+
+/* KAT REJTE */
+
+#admin-echanj-minit-list .admin-tx-card.status-rejected {
+  border-color: rgba(255, 90, 90, 0.20);
+}
+
+#admin-echanj-minit-list
+.admin-tx-card.status-rejected::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ff5a5a,
+    #ffaaaa,
+    transparent
+  );
+}
+
+/* ENTÈT TRANZAKSYON */
+
+#admin-echanj-minit-list .admin-tx-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+#admin-echanj-minit-list .admin-tx-top strong {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+#admin-echanj-minit-list .admin-tx-top span {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+#admin-echanj-minit-list .admin-tx-id {
+  margin-top: 8px;
+
+  color: #7890a8;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* BADGE ESTATI */
+
+#admin-echanj-minit-list .admin-tx-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+  padding: 8px 12px;
+
+  border-radius: 50px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#admin-echanj-minit-list .status-pending {
+  color: #ffd978;
+}
+
+#admin-echanj-minit-list .admin-tx-badge.status-pending {
+  color: #ffd978;
+  background: rgba(245, 196, 81, 0.10);
+  border: 1px solid rgba(245, 196, 81, 0.20);
+}
+
+#admin-echanj-minit-list .admin-tx-badge.status-approved {
+  color: #00e676;
+  background: rgba(0, 230, 118, 0.10);
+  border: 1px solid rgba(0, 230, 118, 0.20);
+}
+
+#admin-echanj-minit-list .admin-tx-badge.status-rejected {
+  color: #ff8585;
+  background: rgba(255, 90, 90, 0.10);
+  border: 1px solid rgba(255, 90, 90, 0.20);
+}
+
+/* DETAY TRANZAKSYON */
+
+#admin-echanj-minit-list .admin-tx-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+#admin-echanj-minit-list .admin-tx-body > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+
+  padding: 10px 12px;
+
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  border-radius: 11px;
+}
+
+#admin-echanj-minit-list .admin-tx-body span {
+  color: #a9bdcf;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#admin-echanj-minit-list .admin-tx-body strong {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+#admin-echanj-minit-list .admin-tx-body code {
+  max-width: 60%;
+
+  color: #8affc4;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* MONTAN NÈT */
+
+#admin-echanj-minit-list .highlight-green {
+  color: #00e676 !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+}
+
+/* REZON REJÈ */
+
+#admin-echanj-minit-list .reject-note {
+  background: rgba(255, 90, 90, 0.07) !important;
+  border-color: rgba(255, 90, 90, 0.16) !important;
+}
+
+#admin-echanj-minit-list .reject-note span {
+  color: #ffaaaa;
+}
+
+#admin-echanj-minit-list .reject-note strong {
+  color: #ff8585;
+}
+
+/* BOUTON AKSYON */
+
+#admin-echanj-minit-list .admin-tx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-top: 20px;
+  padding-top: 16px;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+#admin-echanj-minit-list .admin-tx-actions button {
+  flex: 1;
+  min-width: 110px;
+
+  min-height: 43px;
+  padding: 11px 14px;
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+
+  border-radius: 12px;
+  cursor: pointer;
+
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+#admin-echanj-minit-list .admin-tx-actions button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+#admin-echanj-minit-list .admin-tx-actions button:active {
+  transform: scale(0.97);
+}
+
+#admin-echanj-minit-list .admin-tx-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* APWOUVE & KREDITE */
+
+#admin-echanj-minit-list .btn-approve-minit {
+  color: #032b1b;
+
+  background: linear-gradient(
+    135deg,
+    #00e676,
+    #8affc4
+  );
+
+  border: none;
+
+  box-shadow: 0 6px 18px rgba(0, 230, 118, 0.12);
+}
+
+/* REJTE */
+
+#admin-echanj-minit-list .btn-reject-minit {
+  color: #ffaaaa;
+
+  background: rgba(255, 90, 90, 0.08);
+  border: 1px solid rgba(255, 90, 90, 0.22);
+}
+
+/* EFASE */
+
+#admin-echanj-minit-list .btn-delete-minit {
+  color: #c0d0df;
+
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+/* PA GEN DEMANN */
+
+#admin-echanj-minit-list .admin-empty-state {
+  padding: 35px 20px;
+
+  color: #9fb4c8;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: center;
+
+  background: rgba(5, 25, 52, 0.85);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+}
+
+/* ANIMASYON */
+
+@keyframes adminTxFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* RESPONSIVE TABLET */
+
+@media (max-width: 768px) {
+  #admin-echanj-minit-list .admin-tx-card {
+    padding: 19px;
+    border-radius: 19px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-actions button {
+    min-width: 100px;
+  }
+}
+
+/* RESPONSIVE TELEFÒN */
+
+@media (max-width: 480px) {
+  #admin-echanj-minit-list .admin-tx-card {
+    padding: 16px 13px;
+    border-radius: 17px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-top {
+    gap: 9px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-top strong {
+    font-size: 14px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-top span {
+    font-size: 10px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-badge {
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-body > div {
+    gap: 9px;
+    padding: 9px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-body span {
+    font-size: 11px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-body strong {
+    font-size: 12px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-actions {
+    gap: 8px;
+  }
+
+  #admin-echanj-minit-list .admin-tx-actions button {
+    min-width: 100%;
+    min-height: 42px;
+  }
+}
+
+/* REDUI ANIMASYON */
+
+@media (prefers-reduced-motion: reduce) {
+  #admin-echanj-minit-list *,
+  #admin-echanj-minit-list *::before,
+  #admin-echanj-minit-list *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
