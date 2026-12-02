@@ -221,32 +221,45 @@
                 </div>
             </section>
 
-            <!-- SEKSYON 2: ECHANJ MINIT SÈLMAN (PA MELANJE AK LÒT DEMANN) -->
+           
+           <!-- SEKSYON 2: ECHANJ MINIT SÈLMAN (PA MELANJE AK LÒT DEMANN) -->
             <section id="sec-echanj" class="admin-section hidden">
                 <div class="dashboard-header">
                     <h2>Demann Echanj Minit</h2>
-                    <p>Trete demann echanj minit (Digicel &amp; Natcom) yo, kredite balans lan, epi aplike bonis parenaj la.</p>
+                    <p>Klike sou non yon itilizatè pou ouvri paj tout demann echanj minit li fè yo.</p>
                 </div>
 
                 <div id="admin-echanj-minit-box" class="settings-container">
                     <div class="admin-minit-stats">
-                        <div>An atant: <strong id="admin-minit-count-pending">0</strong></div>
-                        <div>Apwouve: <strong id="admin-minit-count-approved">0</strong></div>
+                        <div>Moun ki gen demann: <strong id="admin-minit-count-users">0</strong></div>
+                        <div>Total an atant: <strong id="admin-minit-count-pending">0</strong></div>
                         <div>Total nèt an atant: <strong id="admin-minit-pending-net">0.00 HTG</strong></div>
                     </div>
 
-                    <div class="admin-minit-toolbar">
-                        <button type="button" data-minit-filter="pending" class="active">An atant</button>
-                        <button type="button" data-minit-filter="approved">Apwouve</button>
-                        <button type="button" data-minit-filter="rejected">Rejte</button>
-                        <button type="button" data-minit-filter="all">Tout</button>
-                        <input type="text" id="admin-minit-search" placeholder="Chèche rezo, ID oswa UID...">
-                    </div>
+                    <!-- VI 1: LIS ITILIZATÈ KI GEN DEMANN -->
+                    <div id="admin-minit-users-view" class="admin-minit-users-list"></div>
 
-                    <div id="admin-echanj-minit-list" class="admin-minit-list"></div>
+                    <!-- VI 2: PAJ DEMANN MOUN LAN NÈT (AVÈK KLAS: TOUT, AN ATANT, REJTE, APWOUVE) -->
+                    <div id="admin-minit-user-detail-view" class="admin-minit-user-detail hidden">
+                        <div class="admin-user-detail-header">
+                            <button type="button" id="btn-back-to-minit-users" class="btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Lis Itilizatè yo
+                            </button>
+                            <div id="admin-selected-user-banner" class="admin-selected-user-banner"></div>
+                        </div>
+
+                        <div class="admin-minit-toolbar admin-user-detail-filters">
+                            <button type="button" data-minit-filter="all" class="active">Tout</button>
+                            <button type="button" data-minit-filter="pending">An atant</button>
+                            <button type="button" data-minit-filter="rejected">Rejte</button>
+                            <button type="button" data-minit-filter="approved">Apwouve</button>
+                        </div>
+
+                        <div id="admin-echanj-minit-list" class="admin-minit-list"></div>
+                    </div>
                 </div>
 
-                <!-- MODAL / BÒK REZON REJÈ DEMANN ECHANJ MINIT -->
+                <!-- MODAL REZON REJÈ DEMANN ECHANJ MINIT -->
                 <div id="admin-reject-minit-modal" class="modal-echanj hidden">
                     <div class="modal-content">
                         <button type="button" id="btn-close-reject-minit" class="close-modal" aria-label="Fèmen">&times;</button>
@@ -276,7 +289,7 @@
                         </div>
                     </div>
                 </div>
-            </section>
+            </section> 
 
             <!-- SEKSYON 3: RETRÈ -->
             <section id="sec-retre" class="admin-section hidden"></section>
