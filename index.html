@@ -222,7 +222,28 @@
             </section>
 
             <!-- SEKSYON 2: ECHANJ -->
-            <section id="sec-echanj" class="admin-section hidden"></section>
+            <section id="sec-echanj" class="admin-section hidden">
+
+<section id="admin-echanj-minit-section" class="admin-section">
+  <div class="admin-minit-stats">
+    <div>An atant: <strong id="admin-minit-count-pending">0</strong></div>
+    <div>Apwouve: <strong id="admin-minit-count-approved">0</strong></div>
+    <div>Total nèt an atant: <strong id="admin-minit-pending-net">0.00 HTG</strong></div>
+  </div>
+
+  <div class="admin-minit-toolbar">
+    <button type="button" data-minit-filter="pending" class="active">An atant</button>
+    <button type="button" data-minit-filter="approved">Apwouve</button>
+    <button type="button" data-minit-filter="rejected">Rejte</button>
+    <button type="button" data-minit-filter="all">Tout</button>
+    <input type="text" id="admin-minit-search" placeholder="Chèche rezo, ID oswa UID...">
+  </div>
+
+  <div id="admin-echanj-minit-list" class="admin-minit-list"></div>
+</section>
+
+                
+        
 
             <!-- SEKSYON 3: RETRÈ -->
             <section id="sec-retre" class="admin-section hidden"></section>
