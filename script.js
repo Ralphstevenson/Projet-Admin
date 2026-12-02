@@ -1,4 +1,4 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
   getAuth,
   onAuthStateChanged,
@@ -12,9 +12,6 @@ import {
   set
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-// ============================================================
-// 1. FIREBASE CONFIG (ÉCHANJ PLUS)
-// ============================================================
 const firebaseConfig = {
   apiKey: "AIzaSyAjK6EPlokkARHnakMaDRjqRzN-yQqlayU",
   authDomain: "echanj-plus.firebaseapp.com",
@@ -26,15 +23,14 @@ const firebaseConfig = {
   measurementId: "G-LPGLMCR7HP"
 };
 
-// Inisyalizasyon Firebase
-const app = initializeApp(firebaseConfig);
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const rtdb = getDatabase(app);
-window.__ECHANJ_FIREBASE_APP__ = app;
 
-// ============================================================
-// 2. KONSTANS AK SEKIRITE ADMIN
-// ============================================================
+window.__ECHANJ_FIREBASE_APP__ = app;
+window.__ECHANJ_AUTH__ = auth;
+window.__ECHANJ_RTDB__ = rtdb;
+
 const ADMIN_UID = "04XOCXY8gVO1EXImWutFPQCaenG3";
 const ADMIN_PIN_PATH = `users/${ADMIN_UID}/adminSecurity`;
 
@@ -62,6 +58,7 @@ const verifyPinError = document.getElementById("verify-pin-error");
 let activeAdminUser = null;
 let storedPinHash = null;
 let pinVerified = false;
+let activeSectionId = "sec-akey";
 
 async function hashAdminPin(pin, uid) {
   const payload = new TextEncoder().encode(`${uid}:${pin}`);
@@ -88,45 +85,52 @@ function hideMsg(el) {
   el.classList.add("hidden");
 }
 
-function syncAdminSections(unlocked) {
-  const mainSections = document.querySelectorAll("#admin-panel .admin-section");
-  mainSections.forEach((sec) => {
-    if (sec.id === "sec-admin-pin-gate") {
-      setHidden(sec, unlocked);
-    } else {
-      setHidden(sec, !unlocked);
-    }
-  });
-
-  if (unlocked) {
-    const activeNav = document.querySelector(".bottom-nav .nav-item.active");
-    const targetId = activeNav?.dataset?.target || "sec-akey";
-    mainSections.forEach((sec) => {
-      if (sec.id !== "sec-admin-pin-gate") {
-        setHidden(sec, sec.id !== targetId);
+function emitAdminState() {
+  window.dispatchEvent(
+    new CustomEvent("echanj:adminState", {
+      detail: {
+        uid: activeAdminUser?.uid || null,
+        isAdmin: Boolean(activeAdminUser && activeAdminUser.uid === ADMIN_UID),
+        pinVerified
       }
-    });
-  }
+    })
+  );
 }
 
-function renderPinGate() {
+function syncAdminSections(unlocked) {
+  const sections = document.querySelectorAll("#admin-panel .admin-section");
+  sections.forEach((sec) => {
+    if (sec.id === "sec-admin-pin-gate") {
+      setHidden(sec, unlocked);
+    } else if (!unlocked) {
+      setHidden(sec, true);
+    } else {
+      setHidden(sec, sec.id !== activeSectionId);
+    }
+  });
+}
+
+function renderGate() {
   if (!activeAdminUser) {
     setHidden(authScreen, false);
     setHidden(adminPanel, true);
+    syncAdminSections(false);
+    emitAdminState();
     return;
   }
 
   setHidden(authScreen, true);
   setHidden(adminPanel, false);
-  setHidden(pinSection, false);
 
   if (pinVerified) {
     setHidden(createCard, true);
     setHidden(verifyCard, true);
     syncAdminSections(true);
+    emitAdminState();
     return;
   }
 
+  setHidden(pinSection, false);
   syncAdminSections(false);
 
   if (!storedPinHash) {
@@ -136,11 +140,10 @@ function renderPinGate() {
     setHidden(createCard, true);
     setHidden(verifyCard, false);
   }
+
+  emitAdminState();
 }
 
-// ============================================================
-// 3. LOGIN IMÈL + MODPAS ADMIN
-// ============================================================
 loginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   hideMsg(authErrorMsg);
@@ -163,13 +166,10 @@ loginForm?.addEventListener("submit", async (e) => {
     if (passwordInput) passwordInput.value = "";
   } catch (err) {
     const code = err?.code || "auth/error";
-    showMsg(authErrorMsg, `Koneksyon echwe (${code}). Verifye imèl, modpas ak metòd Email/Password nan Firebase.`);
+    showMsg(authErrorMsg, `Koneksyon echwe (${code}). Verifye imèl ak modpas la.`);
   }
 });
 
-// ============================================================
-// 4. KREYE PIN (1YE FWA) NAN FIREBASE
-// ============================================================
 createPinForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   hideMsg(createPinError);
@@ -201,16 +201,13 @@ createPinForm?.addEventListener("submit", async (e) => {
     pinVerified = true;
     if (newPinInput) newPinInput.value = "";
     if (confirmPinInput) confirmPinInput.value = "";
-    renderPinGate();
+    renderGate();
   } catch (err) {
     const code = err?.code || "rtdb/error";
     showMsg(createPinError, `Pa reyisi anrejistre PIN lan nan Firebase (${code}).`);
   }
 });
 
-// ============================================================
-// 5. VERIFYE PIN (TOUT LÒT FWA) KONT FIREBASE
-// ============================================================
 verifyPinForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   hideMsg(verifyPinError);
@@ -231,25 +228,27 @@ verifyPinForm?.addEventListener("submit", async (e) => {
 
   pinVerified = true;
   if (verifyPinInput) verifyPinInput.value = "";
-  renderPinGate();
+  renderGate();
 });
 
-// ============================================================
-// 6. DEKONEKSYON & ETAP SESYON AUTH
-// ============================================================
 logoutBtn?.addEventListener("click", async () => {
   pinVerified = false;
   storedPinHash = null;
   activeAdminUser = null;
   await signOut(auth);
-  renderPinGate();
+  renderGate();
 });
 
 document.querySelectorAll(".bottom-nav .nav-item").forEach((btn) => {
   btn.addEventListener("click", () => {
     if (!pinVerified) return;
-    document.querySelectorAll(".bottom-nav .nav-item").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
+    const target = btn.dataset.target;
+    if (!target) return;
+
+    activeSectionId = target;
+    document.querySelectorAll(".bottom-nav .nav-item").forEach((b) => {
+      b.classList.toggle("active", b === btn);
+    });
     syncAdminSections(true);
   });
 });
@@ -260,7 +259,7 @@ onAuthStateChanged(auth, async (user) => {
 
   if (!user || user.uid !== ADMIN_UID) {
     activeAdminUser = null;
-    renderPinGate();
+    renderGate();
     return;
   }
 
@@ -272,5 +271,5 @@ onAuthStateChanged(auth, async (user) => {
     }
   } catch (_) {}
 
-  renderPinGate();
+  renderGate();
 });
