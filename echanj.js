@@ -15,9 +15,13 @@ const auth = getAuth(app);
 const rtdb = getDatabase(app);
 
 let allMinuteTransactions = [];
-let currentFilter = "pending"; // "all" | "pending" | "approved" | "rejected"
+let usersProfileMap = {};
+let selectedUserUid = null; // null = lis itilizatè yo; uid = paj demann moun lan nèt
+let currentFilter = "all"; // "all" | "pending" | "rejected" | "approved"
 let currentSearch = "";
 let processingTxId = null;
+let pendingRejectTxId = null;
+let isInitialized = false;
 
 function formatHtg(val) {
   const num = Number(val) || 0;
@@ -37,75 +41,214 @@ function formatDate(isoOrTs) {
   })}`;
 }
 
-function getStatusLabel(status) {
+function normalizeStatus(status) {
   const s = String(status || "pending").toLowerCase();
-  if (s === "approved" || s === "valide") return { text: "Apwouve", cls: "status-approved" };
-  if (s === "rejected" || s === "rejete") return { text: "Rejte", cls: "status-rejected" };
+  if (s === "approved" || s === "valide") return "approved";
+  if (s === "rejected" || s === "rejete") return "rejected";
+  return "pending";
+}
+
+function getStatusLabel(status) {
+  const s = normalizeStatus(status);
+  if (s === "approved") return { text: "Apwouve", cls: "status-approved" };
+  if (s === "rejected") return { text: "Rejte", cls: "status-rejected" };
   return { text: "An atant", cls: "status-pending" };
 }
 
-function getFilteredTransactions() {
-  return allMinuteTransactions.filter((tx) => {
-    const st = String(tx.status || "pending").toLowerCase();
-    const matchesStatus =
-      currentFilter === "all" ||
-      (currentFilter === "approved" && (st === "approved" || st === "valide")) ||
-      (currentFilter === "rejected" && (st === "rejected" || st === "rejete")) ||
-      (currentFilter === "pending" && st !== "approved" && st !== "valide" && st !== "rejected" && st !== "rejete");
+function getUserDisplayName(uid, fallbackPhone = "") {
+  const u = usersProfileMap[uid] || {};
+  return (
+    u.fullName ||
+    u.name ||
+    u.displayName ||
+    u.username ||
+    u.phone ||
+    u.telephone ||
+    fallbackPhone ||
+    `Itilizatè (${String(uid || "").slice(0, 8)}...)`
+  );
+}
 
-    if (!matchesStatus) return false;
+function getUserSecondaryInfo(uid) {
+  const u = usersProfileMap[uid] || {};
+  const parts = [];
+  if (u.phone || u.telephone) parts.push(u.phone || u.telephone);
+  if (u.email) parts.push(u.email);
+  if (uid) parts.push(`UID: ${uid}`);
+  return parts.join(" • ");
+}
 
+function matchesStatusFilter(status, filter) {
+  const st = normalizeStatus(status);
+  if (filter === "all") return true;
+  return st === filter;
+}
+
+function buildUsersSummary() {
+  const map = new Map();
+
+  for (const tx of allMinuteTransactions) {
+    const uid = tx.uid || "unknown";
+    if (!map.has(uid)) {
+      map.set(uid, {
+        uid,
+        name: getUserDisplayName(uid, tx.clientPhone || tx.senderPhone),
+        subInfo: getUserSecondaryInfo(uid),
+        totalCount: 0,
+        pendingCount: 0,
+        approvedCount: 0,
+        rejectedCount: 0,
+        pendingNetTotal: 0,
+        lastCreatedAt: tx.createdAt || "",
+        txs: []
+      });
+    }
+
+    const entry = map.get(uid);
+    const st = normalizeStatus(tx.status);
+    entry.totalCount += 1;
+
+    if (st === "pending") {
+      entry.pendingCount += 1;
+      entry.pendingNetTotal += Number(tx.netAmount) || 0;
+    } else if (st === "approved") {
+      entry.approvedCount += 1;
+    } else if (st === "rejected") {
+      entry.rejectedCount += 1;
+    }
+
+    if (String(tx.createdAt || "") > String(entry.lastCreatedAt || "")) {
+      entry.lastCreatedAt = tx.createdAt || "";
+    }
+
+    entry.txs.push(tx);
+  }
+
+  const usersList = Array.from(map.values()).filter((u) => {
     if (!currentSearch) return true;
     const hay = [
-      tx.id,
-      tx.uid,
-      tx.rezo,
-      tx.userPhone,
-      tx.ussdSent,
-      tx.amount
+      u.uid,
+      u.name,
+      u.subInfo,
+      ...u.txs.flatMap((t) => [t.id, t.rezo, t.amount, t.ussdSent, t.status])
     ]
       .join(" ")
       .toLowerCase();
-
     return hay.includes(currentSearch.toLowerCase());
   });
+
+  // Mete itilizatè ki gen demann "pending" anwo, epi pi resan anwo
+  usersList.sort((a, b) => {
+    if (a.pendingCount > 0 && b.pendingCount === 0) return -1;
+    if (b.pendingCount > 0 && a.pendingCount === 0) return 1;
+    return String(b.lastCreatedAt || "").localeCompare(String(a.lastCreatedAt || ""));
+  });
+
+  return usersList;
 }
 
-function updateStatsUI() {
-  const pendingCount = allMinuteTransactions.filter(
-    (t) => !["approved", "valide", "rejected", "rejete"].includes(String(t.status || "pending").toLowerCase())
-  ).length;
-
-  const approvedCount = allMinuteTransactions.filter((t) =>
-    ["approved", "valide"].includes(String(t.status || "").toLowerCase())
-  ).length;
-
+function updateStatsUI(totalUsersCount) {
+  const pendingCount = allMinuteTransactions.filter((t) => normalizeStatus(t.status) === "pending").length;
+  const approvedCount = allMinuteTransactions.filter((t) => normalizeStatus(t.status) === "approved").length;
   const pendingVolume = allMinuteTransactions
-    .filter((t) => !["approved", "valide", "rejected", "rejete"].includes(String(t.status || "pending").toLowerCase()))
+    .filter((t) => normalizeStatus(t.status) === "pending")
     .reduce((sum, t) => sum + (Number(t.netAmount) || 0), 0);
 
+  const elUsers = document.getElementById("admin-minit-count-users");
   const elPending = document.getElementById("admin-minit-count-pending");
   const elApproved = document.getElementById("admin-minit-count-approved");
   const elVolume = document.getElementById("admin-minit-pending-net");
 
+  if (elUsers) elUsers.textContent = String(totalUsersCount);
   if (elPending) elPending.textContent = String(pendingCount);
   if (elApproved) elApproved.textContent = String(approvedCount);
   if (elVolume) elVolume.textContent = formatHtg(pendingVolume);
 }
 
-function renderMinuteTransactions() {
-  const listEl = document.getElementById("admin-echanj-minit-list");
-  if (!listEl) return;
+function renderUsersListView(usersList) {
+  const usersViewEl = document.getElementById("admin-minit-users-view");
+  const detailViewEl = document.getElementById("admin-minit-user-detail-view");
+  if (!usersViewEl || !detailViewEl) return;
 
-  updateStatsUI();
-  const items = getFilteredTransactions();
+  usersViewEl.classList.remove("hidden");
+  detailViewEl.classList.add("hidden");
 
-  if (items.length === 0) {
-    listEl.innerHTML = `<div class="admin-empty-state">Pa gen okenn demann echanj minit pou filtè sa a.</div>`;
+  if (usersList.length === 0) {
+    usersViewEl.innerHTML = `<div class="admin-empty-state">Pa gen okenn itilizatè ki gen demann echanj minit pou kounye a.</div>`;
     return;
   }
 
-  listEl.innerHTML = items
+  usersViewEl.innerHTML = usersList
+    .map((u) => {
+      const hasPending = u.pendingCount > 0;
+      return `
+        <button type="button" class="admin-user-row-card ${hasPending ? "has-pending" : ""}" data-open-user="${u.uid}">
+          <div class="admin-user-row-main">
+            <div class="admin-user-name">
+              <i class="fas fa-user-circle"></i>
+              <span>${u.name}</span>
+            </div>
+            <div class="admin-user-sub">${u.subInfo || u.uid}</div>
+            <div class="admin-user-meta-chips">
+              <span class="chip-total">Total: ${u.totalCount}</span>
+              <span class="chip-pending">An atant: ${u.pendingCount}</span>
+              <span class="chip-approved">Apwouve: ${u.approvedCount}</span>
+              <span class="chip-rejected">Rejte: ${u.rejectedCount}</span>
+            </div>
+          </div>
+
+          <div class="admin-user-row-right">
+            ${u.pendingNetTotal > 0 ? `<div class="admin-user-pending-amt">${formatHtg(u.pendingNetTotal)}</div>` : ""}
+            <span class="admin-open-user-link">
+              Ouvri paj demann lan <i class="fas fa-chevron-right"></i>
+            </span>
+          </div>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function renderSelectedUserDetailView() {
+  const usersViewEl = document.getElementById("admin-minit-users-view");
+  const detailViewEl = document.getElementById("admin-minit-user-detail-view");
+  const bannerEl = document.getElementById("admin-selected-user-banner");
+  const listEl = document.getElementById("admin-echanj-minit-list");
+  if (!usersViewEl || !detailViewEl || !listEl) return;
+
+  usersViewEl.classList.add("hidden");
+  detailViewEl.classList.remove("hidden");
+
+  const allUserTxs = allMinuteTransactions.filter((tx) => (tx.uid || "unknown") === selectedUserUid);
+
+  const userTxs = allUserTxs.filter((tx) => {
+    if (!matchesStatusFilter(tx.status, currentFilter)) return false;
+
+    if (!currentSearch) return true;
+    const hay = [tx.id, tx.rezo, tx.userPhone, tx.ussdSent, tx.amount, tx.status, tx.rejectReason]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(currentSearch.toLowerCase());
+  });
+
+  if (bannerEl) {
+    const uName = getUserDisplayName(selectedUserUid);
+    const uSub = getUserSecondaryInfo(selectedUserUid);
+    bannerEl.innerHTML = `
+      <div>
+        <strong>${uName}</strong>
+        <div class="admin-user-sub">${uSub}</div>
+      </div>
+      <span class="admin-user-tx-badge">${userTxs.length} / ${allUserTxs.length} demann</span>
+    `;
+  }
+
+  if (userTxs.length === 0) {
+    listEl.innerHTML = `<div class="admin-empty-state">Pa gen okenn demann echanj minit pou klas sa a pou itilizatè sa a.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = userTxs
     .map((tx) => {
       const stInfo = getStatusLabel(tx.status);
       const isPending = stInfo.cls === "status-pending";
@@ -129,7 +272,7 @@ function renderMinuteTransactions() {
             <div><span>Nimewo sistèm:</span> <strong>${tx.userPhone || "--"}</strong></div>
             <div><span>Kòd USSD:</span> <code>${tx.ussdSent || "--"}</code></div>
             <div><span>Itilizatè UID:</span> <code>${tx.uid || "--"}</code></div>
-            ${tx.rejectReason ? `<div class="reject-note"><span>Rezon:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
+            ${tx.rejectReason ? `<div class="reject-note"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
           </div>
 
           <div class="admin-tx-actions">
@@ -155,6 +298,45 @@ function renderMinuteTransactions() {
     .join("");
 }
 
+function syncFilterButtonsUI() {
+  document.querySelectorAll("[data-minit-filter]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.minitFilter === currentFilter);
+  });
+}
+
+function renderMinuteView() {
+  const usersList = buildUsersSummary();
+  updateStatsUI(usersList.length);
+
+  if (selectedUserUid) {
+    const stillExists = allMinuteTransactions.some((t) => (t.uid || "unknown") === selectedUserUid);
+    if (!stillExists) {
+      selectedUserUid = null;
+      currentFilter = "all";
+    }
+  }
+
+  syncFilterButtonsUI();
+
+  if (selectedUserUid) {
+    renderSelectedUserDetailView();
+  } else {
+    renderUsersListView(usersList);
+  }
+}
+
+function openUserDetailPage(uid) {
+  selectedUserUid = uid;
+  currentFilter = "all";
+  renderMinuteView();
+}
+
+function backToUsersList() {
+  selectedUserUid = null;
+  currentFilter = "all";
+  renderMinuteView();
+}
+
 async function approveMinuteTransaction(txId) {
   const tx = allMinuteTransactions.find((item) => item.id === txId);
   if (!tx || !tx.uid) {
@@ -169,7 +351,7 @@ async function approveMinuteTransaction(txId) {
   }
 
   processingTxId = txId;
-  renderMinuteTransactions();
+  renderMinuteView();
 
   try {
     const txRef = ref(rtdb, `transactions/${txId}`);
@@ -177,8 +359,8 @@ async function approveMinuteTransaction(txId) {
 
     await runTransaction(txRef, (currentTx) => {
       if (!currentTx) return currentTx;
-      const st = String(currentTx.status || "pending").toLowerCase();
-      if (st === "approved" || st === "valide") {
+      const st = normalizeStatus(currentTx.status);
+      if (st === "approved") {
         alreadyProcessed = true;
         return currentTx;
       }
@@ -201,7 +383,7 @@ async function approveMinuteTransaction(txId) {
       return Math.round((prev + netToCredit) * 100) / 100;
     });
 
-    // Opsyonèl: bonis parenaj si fiyèl la gen referans epi poko fè premye tranzaksyon apwouve
+    // Bonis parenaj si fiyèl la gen referans epi poko fè premye tranzaksyon apwouve
     const userSnap = await get(ref(rtdb, `users/${tx.uid}`));
     if (userSnap.exists()) {
       const uData = userSnap.val() || {};
@@ -231,21 +413,42 @@ async function approveMinuteTransaction(txId) {
     alert("Erè pandan apwobasyon an: " + err.message);
   } finally {
     processingTxId = null;
-    renderMinuteTransactions();
+    renderMinuteView();
   }
 }
 
-async function rejectMinuteTransaction(txId) {
-  const reason = prompt("Antre rezon rejè demann lan (opsyonèl):", "Minit la poko resevwa sou nimewo sistèm lan.");
-  if (reason === null) return;
+function openRejectModal(txId) {
+  pendingRejectTxId = txId;
+  const modal = document.getElementById("admin-reject-minit-modal");
+  const input = document.getElementById("admin-reject-reason-input");
+  if (input) {
+    input.value = "";
+    setTimeout(() => input.focus(), 40);
+  }
+  if (modal) modal.classList.remove("hidden");
+}
 
+function closeRejectModal() {
+  pendingRejectTxId = null;
+  const modal = document.getElementById("admin-reject-minit-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+async function confirmRejectMinuteTransaction() {
+  const txId = pendingRejectTxId;
+  if (!txId || processingTxId) return;
+
+  const input = document.getElementById("admin-reject-reason-input");
+  const reasonText = (input ? input.value : "").trim() || "Rejte pa administratè a";
+
+  closeRejectModal();
   processingTxId = txId;
-  renderMinuteTransactions();
+  renderMinuteView();
 
   try {
     await update(ref(rtdb, `transactions/${txId}`), {
       status: "rejected",
-      rejectReason: reason.trim() || "Rejte pa administratè a",
+      rejectReason: reasonText,
       rejectedAt: new Date().toISOString(),
       rejectedBy: auth.currentUser?.uid || "admin"
     });
@@ -254,7 +457,7 @@ async function rejectMinuteTransaction(txId) {
     alert("Pa t kapab rejte demann lan: " + err.message);
   } finally {
     processingTxId = null;
-    renderMinuteTransactions();
+    renderMinuteView();
   }
 }
 
@@ -262,7 +465,7 @@ async function deleteMinuteTransaction(txId) {
   if (!confirm(`Èske w sèten ou vle efase tranzaksyon ${txId} nèt?`)) return;
 
   processingTxId = txId;
-  renderMinuteTransactions();
+  renderMinuteView();
 
   try {
     await remove(ref(rtdb, `transactions/${txId}`));
@@ -271,13 +474,25 @@ async function deleteMinuteTransaction(txId) {
     alert("Pa t kapab efase tranzaksyon an: " + err.message);
   } finally {
     processingTxId = null;
-    renderMinuteTransactions();
+    renderMinuteView();
   }
 }
 
+function listenToUsersProfiles() {
+  onValue(ref(rtdb, "users"), (snapshot) => {
+    const nextMap = {};
+    if (snapshot.exists()) {
+      snapshot.forEach((child) => {
+        nextMap[child.key] = child.val() || {};
+      });
+    }
+    usersProfileMap = nextMap;
+    renderMinuteView();
+  });
+}
+
 function listenToMinuteTransactions() {
-  const txRootRef = ref(rtdb, "transactions");
-  onValue(txRootRef, (snapshot) => {
+  onValue(ref(rtdb, "transactions"), (snapshot) => {
     const list = [];
     if (snapshot.exists()) {
       snapshot.forEach((child) => {
@@ -291,27 +506,26 @@ function listenToMinuteTransactions() {
       });
     }
 
-    // Mete "pending" anwo, epi pi resan yo anwo nan chak gwoup
     list.sort((a, b) => {
-      const aPend = !["approved", "valide", "rejected", "rejete"].includes(String(a.status || "pending").toLowerCase());
-      const bPend = !["approved", "valide", "rejected", "rejete"].includes(String(b.status || "pending").toLowerCase());
+      const aPend = normalizeStatus(a.status) === "pending";
+      const bPend = normalizeStatus(b.status) === "pending";
       if (aPend !== bPend) return aPend ? -1 : 1;
       return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
     });
 
     allMinuteTransactions = list;
-    renderMinuteTransactions();
+    renderMinuteView();
   });
 }
 
 function initAdminMinuteExchange() {
+  if (isInitialized) return;
+  isInitialized = true;
+
   document.querySelectorAll("[data-minit-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentFilter = btn.dataset.minitFilter || "all";
-      document.querySelectorAll("[data-minit-filter]").forEach((b) => {
-        b.classList.toggle("active", b === btn);
-      });
-      renderMinuteTransactions();
+      renderMinuteView();
     });
   });
 
@@ -319,8 +533,23 @@ function initAdminMinuteExchange() {
   if (searchInput) {
     searchInput.addEventListener("input", (e) => {
       currentSearch = e.target.value.trim();
-      renderMinuteTransactions();
+      renderMinuteView();
     });
+  }
+
+  const usersViewEl = document.getElementById("admin-minit-users-view");
+  if (usersViewEl) {
+    usersViewEl.addEventListener("click", (e) => {
+      const userCard = e.target.closest("[data-open-user]");
+      if (!userCard) return;
+      const uid = userCard.dataset.openUser;
+      if (uid) openUserDetailPage(uid);
+    });
+  }
+
+  const backBtn = document.getElementById("btn-back-to-minit-users");
+  if (backBtn) {
+    backBtn.addEventListener("click", backToUsersList);
   }
 
   const listEl = document.getElementById("admin-echanj-minit-list");
@@ -334,11 +563,16 @@ function initAdminMinuteExchange() {
       if (!txId || processingTxId) return;
 
       if (action === "approve") await approveMinuteTransaction(txId);
-      if (action === "reject") await rejectMinuteTransaction(txId);
+      if (action === "reject") openRejectModal(txId);
       if (action === "delete") await deleteMinuteTransaction(txId);
     });
   }
 
+  document.getElementById("btn-close-reject-minit")?.addEventListener("click", closeRejectModal);
+  document.getElementById("btn-cancel-reject-minit")?.addEventListener("click", closeRejectModal);
+  document.getElementById("btn-confirm-reject-minit")?.addEventListener("click", confirmRejectMinuteTransaction);
+
+  listenToUsersProfiles();
   listenToMinuteTransactions();
 }
 
