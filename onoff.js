@@ -1,84 +1,127 @@
-import { update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import {
+  getDatabase,
+  ref,
+  onValue,
+  update
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
+const firebaseConfig = {
+  apiKey: "AIzaSyAjK6EPlokkARHnakMaDRjqRzN-yQqlayU",
+  authDomain: "echanj-plus.firebaseapp.com",
+  databaseURL: "https://echanj-plus-default-rtdb.firebaseio.com",
+  projectId: "echanj-plus",
+  storageBucket: "echanj-plus.firebasestorage.app",
+  messagingSenderId: "117332306453",
+  appId: "1:117332306453:web:41d04226aa15ca5c3fbc1c",
+  measurementId: "G-LPGLMCR7HP"
+};
+
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+const rtdb = getDatabase(app);
 const SITE_CONTROL_PATH = "settings/siteControl";
 
-function initSiteControl() {
-  const form = document.getElementById("site-control-form");
-  const statusEl = document.getElementById("site-control-status");
-  if (!form) return;
+const form = document.getElementById("site-control-form");
+const statusEl = document.getElementById("site-control-status");
 
-  const fields = {
-    rateBuy: document.getElementById("ctrl-rate-buy"),
-    rateSell: document.getElementById("ctrl-rate-sell"),
-    systemFee: document.getElementById("ctrl-system-fee"),
-    referralBonus: document.getElementById("ctrl-referral-bonus"),
-    exchangeActive: document.getElementById("ctrl-exchange-active"),
-    withdrawActive: document.getElementById("ctrl-withdraw-active"),
-    maintenanceMode: document.getElementById("ctrl-maintenance-mode"),
-    digicelActive: document.getElementById("ctrl-channel-digicel"),
-    natcomActive: document.getElementById("ctrl-channel-natcom"),
-    usdtActive: document.getElementById("ctrl-channel-usdt"),
-    trxActive: document.getElementById("ctrl-channel-trx"),
-    announcement: document.getElementById("ctrl-site-announcement")
-  };
+const inputs = {
+  rateBuy: document.getElementById("ctrl-rate-buy"),
+  rateSell: document.getElementById("ctrl-rate-sell"),
+  systemFee: document.getElementById("ctrl-system-fee"),
+  referralBonus: document.getElementById("ctrl-referral-bonus"),
+  exchangeActive: document.getElementById("ctrl-exchange-active"),
+  withdrawActive: document.getElementById("ctrl-withdraw-active"),
+  maintenanceMode: document.getElementById("ctrl-maintenance-mode"),
+  channelDigicel: document.getElementById("ctrl-channel-digicel"),
+  channelNatcom: document.getElementById("ctrl-channel-natcom"),
+  channelUsdt: document.getElementById("ctrl-channel-usdt"),
+  channelTrx: document.getElementById("ctrl-channel-trx"),
+  announcement: document.getElementById("ctrl-site-announcement")
+};
 
-  async function loadSiteControl() {
-    try {
-      const snap = await get(ref(rtdb, SITE_CONTROL_PATH));
-      const data = snap.exists() ? snap.val() || {} : {};
+let canWriteSiteControl = false;
 
-      if (fields.rateBuy) fields.rateBuy.value = data.rateBuy ?? "";
-      if (fields.rateSell) fields.rateSell.value = data.rateSell ?? "";
-      if (fields.systemFee) fields.systemFee.value = data.systemFee ?? 16.5;
-      if (fields.referralBonus) fields.referralBonus.value = data.referralBonus ?? 3;
-
-      if (fields.exchangeActive) fields.exchangeActive.checked = Boolean(data.exchangeActive ?? true);
-      if (fields.withdrawActive) fields.withdrawActive.checked = Boolean(data.withdrawActive ?? true);
-      if (fields.maintenanceMode) fields.maintenanceMode.checked = Boolean(data.maintenanceMode ?? false);
-      if (fields.digicelActive) fields.digicelActive.checked = Boolean(data.digicelActive ?? true);
-      if (fields.natcomActive) fields.natcomActive.checked = Boolean(data.natcomActive ?? true);
-      if (fields.usdtActive) fields.usdtActive.checked = Boolean(data.usdtActive ?? true);
-      if (fields.trxActive) fields.trxActive.checked = Boolean(data.trxActive ?? true);
-
-      if (fields.announcement) fields.announcement.value = data.announcement ?? "";
-    } catch (_) {
-      if (statusEl) statusEl.textContent = "Pa kapab li paramèt sit la nan Firebase.";
-    }
-  }
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!activeAdminUser || activeAdminUser.uid !== ADMIN_UID || !pinVerified) {
-      if (statusEl) statusEl.textContent = "Verifye sesyon admin ak PIN lan anvan.";
-      return;
-    }
-
-    const payload = {
-      rateBuy: Number(fields.rateBuy?.value || 0),
-      rateSell: Number(fields.rateSell?.value || 0),
-      systemFee: Number(fields.systemFee?.value || 0),
-      referralBonus: Number(fields.referralBonus?.value || 3),
-      exchangeActive: Boolean(fields.exchangeActive?.checked),
-      withdrawActive: Boolean(fields.withdrawActive?.checked),
-      maintenanceMode: Boolean(fields.maintenanceMode?.checked),
-      digicelActive: Boolean(fields.digicelActive?.checked),
-      natcomActive: Boolean(fields.natcomActive?.checked),
-      usdtActive: Boolean(fields.usdtActive?.checked),
-      trxActive: Boolean(fields.trxActive?.checked),
-      announcement: String(fields.announcement?.value || "").trim(),
-      updatedAt: Date.now(),
-      updatedBy: ADMIN_UID
-    };
-
-    try {
-      await update(ref(rtdb, SITE_CONTROL_PATH), payload);
-      if (statusEl) statusEl.textContent = "Paramèt sit la anrejistre nan Firebase.";
-    } catch (_) {
-      if (statusEl) statusEl.textContent = "Erè lè w ap sove paramèt sit la.";
-    }
-  });
-
-  loadSiteControl();
+function setStatus(msg) {
+  if (!statusEl) return;
+  statusEl.textContent = msg;
 }
 
-initSiteControl();
+function applySiteControlData(data = {}) {
+  if (inputs.rateBuy) inputs.rateBuy.value = data.rateBuy ?? "";
+  if (inputs.rateSell) inputs.rateSell.value = data.rateSell ?? "";
+  if (inputs.systemFee) inputs.systemFee.value = data.systemFee ?? 16.5;
+  if (inputs.referralBonus) inputs.referralBonus.value = data.referralBonusPercent ?? 3;
+
+  if (inputs.exchangeActive) inputs.exchangeActive.checked = Boolean(data.exchangeActive);
+  if (inputs.withdrawActive) inputs.withdrawActive.checked = Boolean(data.withdrawActive);
+  if (inputs.maintenanceMode) inputs.maintenanceMode.checked = Boolean(data.maintenanceMode);
+
+  const channels = data.channels || {};
+  if (inputs.channelDigicel) inputs.channelDigicel.checked = channels.digicel !== false;
+  if (inputs.channelNatcom) inputs.channelNatcom.checked = channels.natcom !== false;
+  if (inputs.channelUsdt) inputs.channelUsdt.checked = channels.usdt_bep20 !== false;
+  if (inputs.channelTrx) inputs.channelTrx.checked = channels.trx_trc20 !== false;
+
+  if (inputs.announcement) inputs.announcement.value = data.announcement ?? "";
+}
+
+function collectPayload() {
+  return {
+    rateBuy: Number(inputs.rateBuy?.value || 0),
+    rateSell: Number(inputs.rateSell?.value || 0),
+    systemFee: Number(inputs.systemFee?.value || 0),
+    referralBonusPercent: Number(inputs.referralBonus?.value ?? 3),
+    exchangeActive: Boolean(inputs.exchangeActive?.checked),
+    withdrawActive: Boolean(inputs.withdrawActive?.checked),
+    maintenanceMode: Boolean(inputs.maintenanceMode?.checked),
+    channels: {
+      digicel: Boolean(inputs.channelDigicel?.checked),
+      natcom: Boolean(inputs.channelNatcom?.checked),
+      usdt_bep20: Boolean(inputs.channelUsdt?.checked),
+      trx_trc20: Boolean(inputs.channelTrx?.checked)
+    },
+    announcement: String(inputs.announcement?.value || "").trim(),
+    updatedAt: Date.now()
+  };
+}
+
+window.addEventListener("echanj:adminState", (ev) => {
+  canWriteSiteControl = Boolean(ev.detail?.isAdmin && ev.detail?.pinVerified);
+});
+
+onValue(ref(rtdb, SITE_CONTROL_PATH), (snap) => {
+  if (snap.exists()) {
+    applySiteControlData(snap.val() || {});
+  } else {
+    applySiteControlData({
+      systemFee: 16.5,
+      referralBonusPercent: 3,
+      exchangeActive: true,
+      withdrawActive: true,
+      maintenanceMode: false,
+      channels: {
+        digicel: true,
+        natcom: true,
+        usdt_bep20: true,
+        trx_trc20: true
+      }
+    });
+  }
+});
+
+form?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!canWriteSiteControl) {
+    setStatus("Konekte epi verifye PIN admin an anvan w anrejistre.");
+    return;
+  }
+
+  try {
+    setStatus("Ap anrejistre paramèt sit la nan Firebase...");
+    await update(ref(rtdb, SITE_CONTROL_PATH), collectPayload());
+    setStatus("Paramèt sit la anrejistre avèk siksè.");
+  } catch (err) {
+    const code = err?.code || "rtdb/error";
+    setStatus(`Erè lè w ap anrejistre (${code}).`);
+  }
+});
