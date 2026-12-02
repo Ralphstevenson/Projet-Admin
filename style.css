@@ -1,186 +1,115 @@
-/* ============================================================
-   ECHANJ PLUS - ADMIN PIN GATE & BOTTOM NAV CSS
-   ============================================================ */
-.hidden {
-  display: none !important;
-}
-
-#sec-admin-pin-gate {
-  max-width: 720px;
-  margin: 24px auto 90px;
-  padding: 0 16px;
-}
-
-#sec-admin-pin-gate .dashboard-header {
-  margin-bottom: 18px;
-}
-
-#sec-admin-pin-gate .dashboard-header h2 {
-  margin: 0 0 6px;
-  font-size: 20px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-#sec-admin-pin-gate .dashboard-header p {
+body {
   margin: 0;
-  font-size: 13.5px;
-  color: #64748b;
-}
-
-#sec-admin-pin-gate .settings-container {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 20px;
-  margin-bottom: 18px;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
-}
-
-#sec-admin-pin-gate .settings-container h3 {
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 700;
+  font-family: 'Inter', sans-serif;
+  background: #f1f5f9;
   color: #0f172a;
+}
+
+.auth-container {
+  min-height: 100vh;
   display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-#sec-admin-pin-gate .settings-container h3 i {
-  color: #00c864;
-}
-
-#sec-admin-pin-gate .settings-container p.text-muted {
-  margin: 0 0 16px;
-  font-size: 13px;
-  color: #64748b;
-  line-height: 1.45;
-}
-
-#sec-admin-pin-gate .form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-#sec-admin-pin-gate .input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-#sec-admin-pin-gate .input-group label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1e293b;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-#sec-admin-pin-gate .input-group input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 11px 13px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #f8fafc;
-  color: #0f172a;
-  font-size: 15px;
-  letter-spacing: 2px;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-}
-
-#sec-admin-pin-gate .input-group input:focus {
-  background: #ffffff;
-  border-color: #00c864;
-  box-shadow: 0 0 0 3px rgba(0, 200, 100, 0.16);
-}
-
-#sec-admin-pin-gate .error-msg {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  border-radius: 8px;
-  padding: 9px 12px;
-  font-size: 12.5px;
-  font-weight: 600;
-  margin-bottom: 12px;
-}
-
-#sec-admin-pin-gate .btn-save {
-  width: 100%;
-  padding: 12px 16px;
-  border: none;
-  border-radius: 10px;
-  background: #00c864;
-  color: #052e16;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-}
-
-#sec-admin-pin-gate .btn-save:hover {
-  background: #00b058;
-}
-
-#sec-admin-pin-gate .btn-save:active {
-  transform: scale(0.99);
-}
-
-/* Navigasyon sou pye paj la */
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 64px;
+  padding: 16px;
   background: #0f172a;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  z-index: 100;
 }
 
-.bottom-nav .nav-item {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 6px 10px;
+.auth-box {
+  width: 100%;
+  max-width: 400px;
+  background: #1e293b;
+  border: 1px solid rgba(0, 230, 118, 0.25);
+  border-radius: 16px;
+  padding: 26px 22px;
+  color: #f8fafc;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 
-.bottom-nav .nav-item i {
-  font-size: 17px;
+.brand-logo {
+  text-align: center;
+  margin-bottom: 20px;
 }
 
-.bottom-nav .nav-item.active,
-.bottom-nav .nav-item:hover {
+.brand-logo h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.brand-logo h2 span {
   color: #00e676;
 }
 
-@media (max-width: 480px) {
-  #sec-admin-pin-gate .settings-container {
-    padding: 16px 14px;
-    border-radius: 12px;
-  }
+.brand-logo small {
+  color: #94a3b8;
+  font-size: 13px;
+}
 
-  #sec-admin-pin-gate .dashboard-header h2 {
-    font-size: 18px;
-  }
+.auth-box .input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.auth-box .input-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.auth-box .input-group input {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 14px;
+  outline: none;
+}
+
+.auth-box .input-group input:focus {
+  border-color: #00e676;
+}
+
+.btn-primary-auth {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: #00e676;
+  color: #052e16;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.top-header {
+  background: #0f172a;
+  color: #ffffff;
+  padding: 14px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.top-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.top-header h3 span {
+  color: #00e676;
+}
+
+.btn-logout-icon {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 8px;
+  padding: 8px 11px;
+  cursor: pointer;
 }
