@@ -13,21 +13,24 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 // ============================================================
-// 1. FIREBASE CONFIG (Ranplase chan yo ak valè pwojè ou si bezwen)
+// 1. FIREBASE CONFIG (ÉCHANJ PLUS)
 // ============================================================
 const firebaseConfig = {
-  apiKey: "VOTRE_API_KEY",
+  apiKey: "AIzaSyAjK6EPlokkARHnakMaDRjqRzN-yQqlayU",
   authDomain: "echanj-plus.firebaseapp.com",
   databaseURL: "https://echanj-plus-default-rtdb.firebaseio.com",
   projectId: "echanj-plus",
-  storageBucket: "echanj-plus.appspot.com",
-  messagingSenderId: "VOTRE_SENDER_ID",
-  appId: "VOTRE_APP_ID"
+  storageBucket: "echanj-plus.firebasestorage.app",
+  messagingSenderId: "117332306453",
+  appId: "1:117332306453:web:41d04226aa15ca5c3fbc1c",
+  measurementId: "G-LPGLMCR7HP"
 };
 
+// Inisyalizasyon Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const rtdb = getDatabase(app);
+window.__ECHANJ_FIREBASE_APP__ = app;
 
 // ============================================================
 // 2. KONSTANS AK SEKIRITE ADMIN
@@ -158,8 +161,9 @@ loginForm?.addEventListener("submit", async (e) => {
       return;
     }
     if (passwordInput) passwordInput.value = "";
-  } catch (_) {
-    showMsg(authErrorMsg, "Imèl oswa modpas admin an pa kòrèk.");
+  } catch (err) {
+    const code = err?.code || "auth/error";
+    showMsg(authErrorMsg, `Koneksyon echwe (${code}). Verifye imèl, modpas ak metòd Email/Password nan Firebase.`);
   }
 });
 
@@ -198,8 +202,9 @@ createPinForm?.addEventListener("submit", async (e) => {
     if (newPinInput) newPinInput.value = "";
     if (confirmPinInput) confirmPinInput.value = "";
     renderPinGate();
-  } catch (_) {
-    showMsg(createPinError, "Pa reyisi anrejistre PIN lan nan Firebase.");
+  } catch (err) {
+    const code = err?.code || "rtdb/error";
+    showMsg(createPinError, `Pa reyisi anrejistre PIN lan nan Firebase (${code}).`);
   }
 });
 
