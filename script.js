@@ -32,11 +32,14 @@ window.__ECHANJ_AUTH__ = auth;
 window.__ECHANJ_RTDB__ = rtdb;
 
 const ADMIN_UID = "04XOCXY8gVO1EXImWutFPQCaenG3";
+const ADMIN_EMAIL = "echanjplus@gmail.com";
 const ADMIN_PIN_PATH = `users/${ADMIN_UID}/adminSecurity`;
+const SESSION_PIN_KEY = `echanj_admin_pin_ok_${ADMIN_UID}`;
 
 const authScreen = document.getElementById("auth-screen");
 const adminPanel = document.getElementById("admin-panel");
 const loginForm = document.getElementById("admin-login-form");
+const loginBtn = document.getElementById("btn-login");
 const emailInput = document.getElementById("admin-email");
 const passwordInput = document.getElementById("admin-password");
 const authErrorMsg = document.getElementById("auth-error-msg");
@@ -85,11 +88,43 @@ function hideMsg(el) {
   el.classList.add("hidden");
 }
 
+function setFormBusy(btn, busy, busyLabel) {
+  if (!btn) return;
+  if (!btn.dataset.defaultHtml) {
+    btn.dataset.defaultHtml = btn.innerHTML;
+  }
+  btn.disabled = Boolean(busy);
+  if (busy && busyLabel) {
+    btn.innerHTML = busyLabel;
+  } else {
+    btn.innerHTML = btn.dataset.defaultHtml;
+  }
+}
+
+function writeSessionPinMarker(hash) {
+  try {
+    if (!hash) {
+      sessionStorage.removeItem(SESSION_PIN_KEY);
+      return;
+    }
+    sessionStorage.setItem(SESSION_PIN_KEY, hash);
+  } catch (_) {}
+}
+
+function readSessionPinMarker() {
+  try {
+    return sessionStorage.getItem(SESSION_PIN_KEY) || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 function emitAdminState() {
   window.dispatchEvent(
     new CustomEvent("echanj:adminState", {
       detail: {
         uid: activeAdminUser?.uid || null,
+        email: activeAdminUser?.email || null,
         isAdmin: Boolean(activeAdminUser && activeAdminUser.uid === ADMIN_UID),
         pinVerified
       }
@@ -148,13 +183,20 @@ loginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   hideMsg(authErrorMsg);
 
-  const email = (emailInput?.value || "").trim();
-  const password = passwordInput?.value || "";
+  const email = String(emailInput?.value || "").trim().toLowerCase();
+  const password = String(passwordInput?.value || "");
 
   if (!email || !password) {
     showMsg(authErrorMsg, "Tanpri antre imèl admin an ak modpas la.");
     return;
   }
+
+  if (email !== ADMIN_EMAIL) {
+    showMsg(authErrorMsg, `Itilize imèl admin ofisyèl la (${ADMIN_EMAIL}).`);
+    return;
+  }
+
+  setFormBusy(loginBtn, true, '<i class="fas fa-spinner fa-spin"></i> <span>Ap konekte...</span>');
 
   try {
     const cred = await signInWithEmailAndPassword(auth, email, password);
@@ -167,6 +209,8 @@ loginForm?.addEventListener("submit", async (e) => {
   } catch (err) {
     const code = err?.code || "auth/error";
     showMsg(authErrorMsg, `Koneksyon echwe (${code}). Verifye imèl ak modpas la.`);
+  } finally {
+    setFormBusy(loginBtn, false);
   }
 });
 
@@ -176,8 +220,8 @@ createPinForm?.addEventListener("submit", async (e) => {
 
   if (!activeAdminUser || activeAdminUser.uid !== ADMIN_UID) return;
 
-  const pin1 = (newPinInput?.value || "").trim();
-  const pin2 = (confirmPinInput?.value || "").trim();
+  const pin1 = String(newPinInput?.value || "").trim();
+  const pin2 = String(confirmPinInput?.value || "").trim();
 
   if (!/^\d{4,8}$/.test(pin1)) {
     showMsg(createPinError, "PIN lan dwe gen ant 4 ak 8 chif.");
@@ -189,6 +233,9 @@ createPinForm?.addEventListener("submit", async (e) => {
     return;
   }
 
+  const submitBtn = createPinForm.querySelector("button[type='submit']");
+  setFormBusy(submitBtn, true, '<i class="fas fa-spinner fa-spin"></i> Ap anrejistre...');
+
   try {
     const pinHash = await hashAdminPin(pin1, activeAdminUser.uid);
     await set(ref(rtdb, ADMIN_PIN_PATH), {
@@ -199,12 +246,15 @@ createPinForm?.addEventListener("submit", async (e) => {
 
     storedPinHash = pinHash;
     pinVerified = true;
+    writeSessionPinMarker(pinHash);
     if (newPinInput) newPinInput.value = "";
     if (confirmPinInput) confirmPinInput.value = "";
     renderGate();
   } catch (err) {
     const code = err?.code || "rtdb/error";
     showMsg(createPinError, `Pa reyisi anrejistre PIN lan nan Firebase (${code}).`);
+  } finally {
+    setFormBusy(submitBtn, false);
   }
 });
 
@@ -214,27 +264,36 @@ verifyPinForm?.addEventListener("submit", async (e) => {
 
   if (!activeAdminUser || activeAdminUser.uid !== ADMIN_UID || !storedPinHash) return;
 
-  const enteredPin = (verifyPinInput?.value || "").trim();
+  const enteredPin = String(verifyPinInput?.value || "").trim();
   if (!enteredPin) {
     showMsg(verifyPinError, "Tanpri antre PIN admin ou.");
     return;
   }
 
-  const enteredHash = await hashAdminPin(enteredPin, activeAdminUser.uid);
-  if (enteredHash !== storedPinHash) {
-    showMsg(verifyPinError, "PIN admin an pa kòrèk.");
-    return;
-  }
+  const submitBtn = verifyPinForm.querySelector("button[type='submit']");
+  setFormBusy(submitBtn, true, '<i class="fas fa-spinner fa-spin"></i> Ap verifye...');
 
-  pinVerified = true;
-  if (verifyPinInput) verifyPinInput.value = "";
-  renderGate();
+  try {
+    const enteredHash = await hashAdminPin(enteredPin, activeAdminUser.uid);
+    if (enteredHash !== storedPinHash) {
+      showMsg(verifyPinError, "PIN admin an pa kòrèk.");
+      return;
+    }
+
+    pinVerified = true;
+    writeSessionPinMarker(storedPinHash);
+    if (verifyPinInput) verifyPinInput.value = "";
+    renderGate();
+  } finally {
+    setFormBusy(submitBtn, false);
+  }
 });
 
 logoutBtn?.addEventListener("click", async () => {
   pinVerified = false;
   storedPinHash = null;
   activeAdminUser = null;
+  writeSessionPinMarker(null);
   await signOut(auth);
   renderGate();
 });
@@ -259,6 +318,7 @@ onAuthStateChanged(auth, async (user) => {
 
   if (!user || user.uid !== ADMIN_UID) {
     activeAdminUser = null;
+    writeSessionPinMarker(null);
     renderGate();
     return;
   }
@@ -268,8 +328,22 @@ onAuthStateChanged(auth, async (user) => {
     const snap = await get(ref(rtdb, ADMIN_PIN_PATH));
     if (snap.exists() && snap.val()?.pinHash) {
       storedPinHash = String(snap.val().pinHash);
+      if (readSessionPinMarker() === storedPinHash) {
+        pinVerified = true;
+      }
     }
   } catch (_) {}
 
   renderGate();
 });
+
+window.__ECHANJ_ADMIN__ = {
+  uid: ADMIN_UID,
+  email: ADMIN_EMAIL,
+  isReady: () => Boolean(activeAdminUser && activeAdminUser.uid === ADMIN_UID && pinVerified),
+  lockSession: () => {
+    pinVerified = false;
+    writeSessionPinMarker(null);
+    renderGate();
+  }
+};
