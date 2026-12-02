@@ -4,20 +4,60 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Echanj Plus - Admin Panel</title>
-    <!-- Font Awesome pou ikon yo -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="admin.css">
     <link rel="stylesheet" href="./style.css">
-    <link rel="stylesheet" href="./akey.css">
-    <link rel="stylesheet" href="./echanj.css">
-    <link rel="stylesheet" href="./admin-retre.css">
-    <link rel="stylesheet" href="./profil.css">
 </head>
 <body>
 
-<!-- ========================================== -->
+    <!-- ============================================================ -->
+    <!-- 1. EKRAN KONEKSYON ADMIN (GMAIL + MODPAS) -->
+    <!-- ============================================================ -->
+    <div id="auth-screen" class="auth-container">
+        <div class="auth-box">
+            <div class="brand-logo">
+                <h2>Echanj <span>Plus</span></h2>
+                <small>Pòtal Administrasyon</small>
+            </div>
+
+            <form id="admin-login-form">
+                <div class="input-group">
+                    <label><i class="fas fa-envelope"></i> Imèl Admin</label>
+                    <input type="email" id="admin-email" placeholder="Antre Gmail admin ou..." required autocomplete="email">
+                </div>
+
+                <div class="input-group">
+                    <label><i class="fas fa-lock"></i> Modpas</label>
+                    <input type="password" id="admin-password" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+
+                <div id="auth-error-msg" class="error-msg hidden"></div>
+
+                <button type="submit" id="btn-login" class="btn-primary-auth">
+                    <span>Konekte</span>
+                    <i class="fas fa-sign-in-alt"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 2. PANÈL ADMIN PRENSIPAL (KACHE JISKASKE ADMIN KONEKTE) -->
+    <!-- ============================================================ -->
+    <div id="admin-panel" class="app-container hidden">
+
+        <header class="top-header">
+            <div class="header-brand">
+                <h3>Echanj <span>Plus</span> <small>Admin</small></h3>
+            </div>
+            <button id="btn-logout" class="btn-logout-icon" title="Dekonekte">
+                <i class="fas fa-power-off"></i>
+            </button>
+        </header>
+
+        <main class="admin-main">
+
             <!-- SEKSYON 0: BARYÈ PIN ADMIN (1YE FWA / VERIFIKASYON) -->
-            <!-- ========================================== -->
             <section id="sec-admin-pin-gate" class="admin-section">
                 <div class="dashboard-header">
                     <h2>Sekirite Sesyon Admin</h2>
@@ -71,10 +111,23 @@
                 </div>
             </section>
 
-    
-        <!-- ============================================================ -->
-        <!-- 3. NAVIGASYON SOU PYE SIT LA (BOTTOM NAVIGATION BAR) -->
-        <!-- ============================================================ -->
+            <!-- SEKSYON 1: AKÈY -->
+            <section id="sec-akey" class="admin-section hidden"></section>
+
+            <!-- SEKSYON 2: ECHANJ -->
+            <section id="sec-echanj" class="admin-section hidden"></section>
+
+            <!-- SEKSYON 3: RETRÈ -->
+            <section id="sec-retre" class="admin-section hidden"></section>
+
+            <!-- SEKSYON 4: ISTORIK -->
+            <section id="sec-istorik" class="admin-section hidden"></section>
+
+            <!-- SEKSYON 5: CHAT -->
+            <section id="sec-chat" class="admin-section hidden"></section>
+
+        </main>
+
         <nav class="bottom-nav">
             <button class="nav-item active" data-target="sec-akey">
                 <i class="fas fa-home"></i>
@@ -100,29 +153,6 @@
 
     </div>
 
-    <!-- STYLES POU LOADING SPINNER MINI AN -->
-    <style>
-    @keyframes spin {
-        to { transform: rotate(360deg); }
-    }
-    .spinner-mini {
-        width: 20px;
-        height: 20px;
-        border: 2px solid #e2e8f0;
-        border-top-color: #2563eb;
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-        margin: 0 auto;
-    }
-    </style>
-
-    <!-- SCRIPTS JS PRENSIPAL YO -->
-    <script type="module" src="admin.js"></script>
     <script type="module" src="./script.js"></script>
-    <script type="module" src="./akey.js"></script>
-    <script type="module" src="./admin-echanj.js"></script>
-    <script type="module" src="./admin-retre.js"></script>
-    <script type="module" src="./profil.js"></script>
 </body>
 </html>
-
