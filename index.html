@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="./style.css">
-     <link rel="stylesheet" href="./onoff.css">
+    <link rel="stylesheet" href="./onoff.css">
     <link rel="stylesheet" href="./echanj.css">
 </head>
 <body>
@@ -221,29 +221,62 @@
                 </div>
             </section>
 
-            <!-- SEKSYON 2: ECHANJ -->
+            <!-- SEKSYON 2: ECHANJ MINIT SÈLMAN (PA MELANJE AK LÒT DEMANN) -->
             <section id="sec-echanj" class="admin-section hidden">
+                <div class="dashboard-header">
+                    <h2>Demann Echanj Minit</h2>
+                    <p>Trete demann echanj minit (Digicel &amp; Natcom) yo, kredite balans lan, epi aplike bonis parenaj la.</p>
+                </div>
 
-<section id="admin-echanj-minit-section" class="admin-section">
-  <div class="admin-minit-stats">
-    <div>An atant: <strong id="admin-minit-count-pending">0</strong></div>
-    <div>Apwouve: <strong id="admin-minit-count-approved">0</strong></div>
-    <div>Total nèt an atant: <strong id="admin-minit-pending-net">0.00 HTG</strong></div>
-  </div>
+                <div id="admin-echanj-minit-box" class="settings-container">
+                    <div class="admin-minit-stats">
+                        <div>An atant: <strong id="admin-minit-count-pending">0</strong></div>
+                        <div>Apwouve: <strong id="admin-minit-count-approved">0</strong></div>
+                        <div>Total nèt an atant: <strong id="admin-minit-pending-net">0.00 HTG</strong></div>
+                    </div>
 
-  <div class="admin-minit-toolbar">
-    <button type="button" data-minit-filter="pending" class="active">An atant</button>
-    <button type="button" data-minit-filter="approved">Apwouve</button>
-    <button type="button" data-minit-filter="rejected">Rejte</button>
-    <button type="button" data-minit-filter="all">Tout</button>
-    <input type="text" id="admin-minit-search" placeholder="Chèche rezo, ID oswa UID...">
-  </div>
+                    <div class="admin-minit-toolbar">
+                        <button type="button" data-minit-filter="pending" class="active">An atant</button>
+                        <button type="button" data-minit-filter="approved">Apwouve</button>
+                        <button type="button" data-minit-filter="rejected">Rejte</button>
+                        <button type="button" data-minit-filter="all">Tout</button>
+                        <input type="text" id="admin-minit-search" placeholder="Chèche rezo, ID oswa UID...">
+                    </div>
 
-  <div id="admin-echanj-minit-list" class="admin-minit-list"></div>
-</section>
+                    <div id="admin-echanj-minit-list" class="admin-minit-list"></div>
+                </div>
 
-                
-        
+                <!-- MODAL / BÒK REZON REJÈ DEMANN ECHANJ MINIT -->
+                <div id="admin-reject-minit-modal" class="modal-echanj hidden">
+                    <div class="modal-content">
+                        <button type="button" id="btn-close-reject-minit" class="close-modal" aria-label="Fèmen">&times;</button>
+                        <h3>Rejte Demann Echanj Minit</h3>
+                        <p class="modal-subtitle">Ekri yon ti rezon klè pou w ka swiv oswa fè kliyan an konnen poukisa demann lan rejte:</p>
+
+                        <div class="form-group-custom">
+                            <label for="admin-reject-reason-input">Rezon Rejè a</label>
+                            <input
+                                type="text"
+                                id="admin-reject-reason-input"
+                                maxlength="180"
+                                list="admin-reject-reason-suggestions"
+                                placeholder="Ex: Minit pa rive sou nimewo a / Montan pa koresponn"
+                            >
+                            <datalist id="admin-reject-reason-suggestions">
+                                <option value="Minit pa rive sou nimewo a"></option>
+                                <option value="Montan pa koresponn"></option>
+                                <option value="Kòd USSD pa koresponn ak montan an"></option>
+                                <option value="Tranzaksyon doublon"></option>
+                            </datalist>
+                        </div>
+
+                        <div class="modal-actions-row">
+                            <button type="button" id="btn-cancel-reject-minit" class="btn-secondary">Anile</button>
+                            <button type="button" id="btn-confirm-reject-minit" class="btn-reject-minit">Konfime Rejè</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <!-- SEKSYON 3: RETRÈ -->
             <section id="sec-retre" class="admin-section hidden"></section>
@@ -282,7 +315,7 @@
     </div>
 
     <script type="module" src="./script.js"></script>
-     <script type="module" src="./onoff.js"></script>
-     <script type="module" src="./echanj.js"></script>
+    <script type="module" src="./onoff.js"></script>
+    <script type="module" src="./echanj.js"></script>
 </body>
 </html>
