@@ -111,8 +111,113 @@
                 </div>
             </section>
 
-            <!-- SEKSYON 1: AKÈY -->
-            <section id="sec-akey" class="admin-section hidden"></section>
+            <!-- SEKSYON 1: AKÈY (KONTWÒL OPERASYON & PARAMÈT SIT) -->
+            <section id="sec-akey" class="admin-section hidden">
+                <div class="dashboard-header">
+                    <h2>Kontwòl Operasyon &amp; Paramèt Sit</h2>
+                    <p>Jere to konvèsyon, kanal echanj/retrè, bonis parenaj, ak anons sit la an tan reyèl.</p>
+                </div>
+
+                <div class="settings-container">
+                    <h3><i class="fas fa-sliders-h"></i> Paramèt To, Frè &amp; Parenaj</h3>
+
+                    <form id="site-control-form">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label for="ctrl-rate-buy">To Achte</label>
+                                <input type="number" step="0.01" id="ctrl-rate-buy" placeholder="Ex: 135" required>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="ctrl-rate-sell">To Vant</label>
+                                <input type="number" step="0.01" id="ctrl-rate-sell" placeholder="Ex: 140" required>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="ctrl-system-fee">Frè Sistèm (%)</label>
+                                <input type="number" step="0.1" id="ctrl-system-fee" placeholder="Ex: 16.5" required>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="ctrl-referral-bonus">Bonis Parenaj (%)</label>
+                                <input type="number" step="0.1" id="ctrl-referral-bonus" placeholder="Ex: 3" required>
+                            </div>
+                        </div>
+
+                        <hr class="divider">
+
+                        <h3><i class="fas fa-toggle-on"></i> Kontwòl Sèvis &amp; Kanal (ON / OFF)</h3>
+                        <div class="switches-grid">
+                            <div class="switch-item">
+                                <span>Sèvis Echanj</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="ctrl-exchange-active">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="switch-item">
+                                <span>Sèvis Retrè</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="ctrl-withdraw-active">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="switch-item">
+                                <span>Mòd Antretyen</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="ctrl-maintenance-mode">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="switch-item">
+                                <span>Kanal Digicel</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="ctrl-channel-digicel">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="switch-item">
+                                <span>Kanal Natcom</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="ctrl-channel-natcom">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="switch-item">
+                                <span>USDT (BEP20)</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="ctrl-channel-usdt">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="switch-item">
+                                <span>TRX (TRC20)</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="ctrl-channel-trx">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="input-group" style="margin-top: 14px;">
+                            <label for="ctrl-site-announcement">Anons Rapid Sou Sit La</label>
+                            <input type="text" id="ctrl-site-announcement" maxlength="200" placeholder="Ex: Pemant MonCash ak NatCash rapid aktif.">
+                        </div>
+
+                        <p id="site-control-status" class="admin-status-msg"></p>
+
+                        <button type="submit" id="btn-save-site-control" class="btn-save">
+                            <i class="fas fa-save"></i> Anrejistre Paramèt Sit La
+                        </button>
+                    </form>
+                </div>
+            </section>
 
             <!-- SEKSYON 2: ECHANJ -->
             <section id="sec-echanj" class="admin-section hidden"></section>
