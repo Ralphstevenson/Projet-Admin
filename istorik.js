@@ -10,8 +10,12 @@ import {
 
 function resolveApp() {
   if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
+  if (window.firebaseApp) return window.firebaseApp;
   if (getApps().length) return getApp();
-  return initializeApp(window.__ECHANJ_FIREBASE_CONFIG__ || {});
+  if (window.__ECHANJ_FIREBASE_CONFIG__ && window.__ECHANJ_FIREBASE_CONFIG__.apiKey) {
+    return initializeApp(window.__ECHANJ_FIREBASE_CONFIG__);
+  }
+  return getApp();
 }
 
 const app = resolveApp();
@@ -31,6 +35,7 @@ let searchQuery = "";
 let processingKey = null;
 let rejectContext = null; // { id, source: "withdrawals" | "transactions" }
 let isInitialized = false;
+let listenersStarted = false;
 
 function toNumber(val) {
   const n = Number(val);
@@ -47,6 +52,7 @@ function formatHtg(val) {
 function getTimestampMs(ts) {
   if (!ts) return 0;
   if (typeof ts === "number") return ts;
+  if (typeof ts === "object" && typeof ts.seconds === "number") return ts.seconds * 1000;
   const d = new Date(ts);
   return Number.isNaN(d.getTime()) ? 0 : d.getTime();
 }
@@ -411,26 +417,30 @@ function renderClientDetailView(allRecords) {
 }
 
 function renderAdminIstorik() {
-  const combined = getCombinedRecords();
-  const clientsList = buildClientsSummary(combined);
-  updateStats(combined, clientsList.length);
+  try {
+    const combined = getCombinedRecords();
+    const clientsList = buildClientsSummary(combined);
+    updateStats(combined, clientsList.length);
 
-  if (selectedClientUid) {
-    const stillExists = combined.some((t) => (t.uid || "unknown") === selectedClientUid);
-    if (!stillExists) {
-      selectedClientUid = null;
-      activeTab = "tout";
+    if (selectedClientUid) {
+      const stillExists = combined.some((t) => (t.uid || "unknown") === selectedClientUid);
+      if (!stillExists) {
+        selectedClientUid = null;
+        activeTab = "tout";
+      }
     }
-  }
 
-  document.querySelectorAll("[data-admin-ist-tab]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.adminIstTab === activeTab);
-  });
+    document.querySelectorAll("[data-admin-ist-tab]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.adminIstTab === activeTab);
+    });
 
-  if (selectedClientUid) {
-    renderClientDetailView(combined);
-  } else {
-    renderClientsListView(clientsList);
+    if (selectedClientUid) {
+      renderClientDetailView(combined);
+    } else {
+      renderClientsListView(clientsList);
+    }
+  } catch (err) {
+    console.error("Erè randi istorik admin:", err);
   }
 }
 
@@ -630,6 +640,9 @@ function exportFilteredReportCsv() {
 }
 
 function startListeners() {
+  if (listenersStarted) return;
+  listenersStarted = true;
+
   onValue(
     ref(rtdb, "users"),
     (snap) => {
@@ -716,7 +729,6 @@ function initAdminIstorik() {
     renderAdminIstorik();
   });
 
-  /* Ouvri modal konfimasyon Wi / Non olye reyinisyalize dirèk */
   document.getElementById("btn-reset-istorik-filters")?.addEventListener("click", openResetConfirmModal);
   document.getElementById("btn-close-ist-reset")?.addEventListener("click", closeResetConfirmModal);
   document.getElementById("btn-confirm-ist-reset-no")?.addEventListener("click", closeResetConfirmModal);
@@ -743,11 +755,19 @@ function initAdminIstorik() {
   document.getElementById("btn-cancel-ist-reject")?.addEventListener("click", closeRejectModal);
   document.getElementById("btn-confirm-ist-reject")?.addEventListener("click", confirmRejectRecord);
 
+  renderAdminIstorik();
   startListeners();
 }
 
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initAdminIstorik);
+} else {
+  initAdminIstorik();
+}
+
 onAuthStateChanged(auth, (user) => {
+  initAdminIstorik();
   if (user) {
-    initAdminIstorik();
+    renderAdminIstorik();
   }
 });
