@@ -17,12 +17,12 @@ function resolveApp() {
   if (window.__ECHANJ_FIREBASE_CONFIG__ && window.__ECHANJ_FIREBASE_CONFIG__.apiKey) {
     return initializeApp(window.__ECHANJ_FIREBASE_CONFIG__);
   }
-  return getApp();
+  return null;
 }
 
 const app = resolveApp();
-const auth = getAuth(app);
-const rtdb = getDatabase(app);
+const auth = app ? getAuth(app) : null;
+const rtdb = app ? getDatabase(app) : null;
 
 let allWithdrawals = [];
 let allTransactions = [];
@@ -36,8 +36,8 @@ let searchQuery = "";
 
 let processingKey = null;
 let rejectContext = null;
-let isInitialized = false;
-let listenersStarted = false;
+let uiBound = false;
+let dbListenersBound = false;
 
 function toNumber(val) {
   const n = Number(val);
@@ -299,7 +299,7 @@ function renderClientsListView(clientsList) {
   detailView.classList.add("hidden");
 
   if (!clientsList.length) {
-    clientsView.innerHTML = `<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo.</div>`;
+    clientsView.innerHTML = `<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo oswa done yo poko chaje.</div>`;
     return;
   }
 
@@ -446,7 +446,7 @@ function renderAdminIstorik() {
       renderClientsListView(clientsList);
     }
   } catch (err) {
-    console.error("Erè randi istorik admin:", err);
+    console.warn("Randi istorik admin:", err);
   }
 }
 
@@ -531,7 +531,7 @@ function closeRejectModal() {
 }
 
 async function approveRecord(txId, source) {
-  if (!txId || processingKey) return;
+  if (!rtdb || !txId || processingKey) return;
   processingKey = txId;
   renderAdminIstorik();
 
@@ -540,10 +540,9 @@ async function approveRecord(txId, source) {
       status: "approved",
       statusLabel: "Approuvé",
       approvedAt: Date.now(),
-      approvedBy: auth.currentUser?.uid || "admin"
+      approvedBy: auth?.currentUser?.uid || "admin"
     });
   } catch (err) {
-    console.error("Erè apwobasyon tranzaksyon:", err);
     alert("Pa t kapab apwouve tranzaksyon an: " + err.message);
   } finally {
     processingKey = null;
@@ -552,7 +551,7 @@ async function approveRecord(txId, source) {
 }
 
 async function confirmRejectRecord() {
-  if (!rejectContext || processingKey) return;
+  if (!rtdb || !rejectContext || processingKey) return;
   const { id, source } = rejectContext;
   const reason = (document.getElementById("admin-ist-reject-reason")?.value || "").trim() || "Rejte pa administratè a";
 
@@ -583,7 +582,7 @@ async function confirmRejectRecord() {
         balanceRefunded: true,
         refundedAmount: refundAmt,
         rejectedAt: Date.now(),
-        rejectedBy: auth.currentUser?.uid || "admin"
+        rejectedBy: auth?.currentUser?.uid || "admin"
       });
     } else {
       await update(ref(rtdb, path), {
@@ -591,11 +590,10 @@ async function confirmRejectRecord() {
         statusLabel: "Rejeté",
         rejectReason: reason,
         rejectedAt: Date.now(),
-        rejectedBy: auth.currentUser?.uid || "admin"
+        rejectedBy: auth?.currentUser?.uid || "admin"
       });
     }
   } catch (err) {
-    console.error("Erè rejè tranzaksyon:", err);
     alert("Pa t kapab rejte tranzaksyon an: " + err.message);
   } finally {
     processingKey = null;
@@ -604,7 +602,7 @@ async function confirmRejectRecord() {
 }
 
 async function deleteRecord(txId, source) {
-  if (!txId || processingKey) return;
+  if (!rtdb || !txId || processingKey) return;
   if (!confirm(`Èske w sèten ou vle efase tranzaksyon ${txId} nèt?`)) return;
 
   processingKey = txId;
@@ -613,7 +611,6 @@ async function deleteRecord(txId, source) {
   try {
     await remove(ref(rtdb, `${source || "withdrawals"}/${txId}`));
   } catch (err) {
-    console.error("Erè sipresyon tranzaksyon:", err);
     alert("Pa t kapab efase tranzaksyon an: " + err.message);
   } finally {
     processingKey = null;
@@ -668,9 +665,9 @@ function exportFilteredReportCsv() {
   URL.revokeObjectURL(url);
 }
 
-function startListeners() {
-  if (listenersStarted) return;
-  listenersStarted = true;
+function startDbListeners() {
+  if (!rtdb || dbListenersBound) return;
+  dbListenersBound = true;
 
   onValue(
     ref(rtdb, "users"),
@@ -684,7 +681,9 @@ function startListeners() {
       usersProfileMap = next;
       renderAdminIstorik();
     },
-    (err) => console.warn("Lekti users pou istorik admin:", err)
+    () => {
+      renderAdminIstorik();
+    }
   );
 
   onValue(
@@ -699,7 +698,9 @@ function startListeners() {
       allWithdrawals = list;
       renderAdminIstorik();
     },
-    (err) => console.warn("Lekti withdrawals pou istorik admin:", err)
+    () => {
+      renderAdminIstorik();
+    }
   );
 
   onValue(
@@ -714,13 +715,15 @@ function startListeners() {
       allTransactions = list;
       renderAdminIstorik();
     },
-    (err) => console.warn("Lekti transactions pou istorik admin:", err)
+    () => {
+      renderAdminIstorik();
+    }
   );
 }
 
-function initAdminIstorik() {
-  if (isInitialized) return;
-  isInitialized = true;
+function bindAdminIstorikUi() {
+  if (uiBound) return;
+  uiBound = true;
 
   document.getElementById("admin-ist-clients-view")?.addEventListener("click", (e) => {
     const card = e.target.closest("[data-open-ist-client]");
@@ -785,18 +788,20 @@ function initAdminIstorik() {
   document.getElementById("btn-confirm-ist-reject")?.addEventListener("click", confirmRejectRecord);
 
   renderAdminIstorik();
-  startListeners();
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initAdminIstorik);
+  document.addEventListener("DOMContentLoaded", bindAdminIstorikUi);
 } else {
-  initAdminIstorik();
+  bindAdminIstorikUi();
 }
 
-onAuthStateChanged(auth, (user) => {
-  initAdminIstorik();
-  if (user) {
-    renderAdminIstorik();
-  }
-});
+if (auth) {
+  onAuthStateChanged(auth, (user) => {
+    bindAdminIstorikUi();
+    if (user) {
+      startDbListeners();
+      renderAdminIstorik();
+    }
+  });
+}
