@@ -292,8 +292,81 @@
                 </div>
             </section> 
 
-            <!-- SEKSYON 3: RETRÈ -->
-            <section id="sec-retre" class="admin-section hidden"></section>
+
+<!-- SEKSYON 3: RETRÈ (MONCASH & NATCASH) -->
+            <section id="sec-retre" class="admin-section hidden">
+                <div class="dashboard-header">
+                    <h2>Demann Retrè</h2>
+                    <p>Klike sou non yon itilizatè pou ouvri paj tout demann retrè li fè yo.</p>
+                </div>
+
+                <div id="admin-retre-box" class="settings-container">
+                    <div class="admin-retre-stats">
+                        <div>Moun ki gen retrè: <strong id="admin-retre-count-users">0</strong></div>
+                        <div>An atant: <strong id="admin-retre-count-pending">0</strong></div>
+                        <div>Total retrè an atant: <strong id="admin-retre-pending-total">0.00 HTG</strong></div>
+                    </div>
+
+                    <div class="admin-retre-toolbar">
+                        <input type="text" id="admin-retre-search" placeholder="Chèche non itilizatè, nimewo, titulè oswa UID...">
+                    </div>
+
+                    <!-- VI 1: LIS ITILIZATÈ KI GEN DEMANN RETRÈ -->
+                    <div id="admin-retre-users-view" class="admin-retre-users-list"></div>
+
+                    <!-- VI 2: PAJ DEMANN RETRÈ MOUN LAN NÈT -->
+                    <div id="admin-retre-user-detail-view" class="admin-retre-user-detail hidden">
+                        <div class="admin-retre-detail-header">
+                            <button type="button" id="btn-back-to-retre-users" class="btn-retre-back">
+                                <i class="fas fa-arrow-left"></i> Lis Itilizatè yo
+                            </button>
+                            <div id="admin-retre-selected-user-banner" class="admin-retre-selected-user-banner"></div>
+                        </div>
+
+                        <div class="admin-retre-filters">
+                            <button type="button" data-retre-filter="all" class="active">Tout</button>
+                            <button type="button" data-retre-filter="pending">An atant</button>
+                            <button type="button" data-retre-filter="rejected">Rejte</button>
+                            <button type="button" data-retre-filter="approved">Apwouve</button>
+                        </div>
+
+                        <div id="admin-retre-list" class="admin-retre-list"></div>
+                    </div>
+                </div>
+
+                <!-- MODAL REZON REJÈ DEMANN RETRÈ -->
+                <div id="admin-reject-retre-modal" class="admin-retre-modal hidden">
+                    <div class="admin-retre-modal-box">
+                        <button type="button" id="btn-close-reject-retre" class="admin-retre-modal-close" aria-label="Fèmen">&times;</button>
+                        <h3>Rejte Demann Retrè</h3>
+                        <p class="admin-retre-modal-desc">Ekri yon ti rezon klè poukisa demann retrè a rejte:</p>
+
+                        <div class="admin-retre-field">
+                            <label for="admin-reject-retre-reason-input">Rezon Rejè a</label>
+                            <input
+                                type="text"
+                                id="admin-reject-retre-reason-input"
+                                maxlength="180"
+                                list="admin-reject-retre-suggestions"
+                                placeholder="Ex: Non titulè pa koresponn / Nimewo pa aktif"
+                            >
+                            <datalist id="admin-reject-retre-suggestions">
+                                <option value="Non titulè a pa koresponn ak kont lan"></option>
+                                <option value="Nimewo telefòn lan pa aktif"></option>
+                                <option value="Enfòmasyon kont lan pa konplè"></option>
+                            </datalist>
+                        </div>
+
+                        <div class="admin-retre-modal-actions">
+                            <button type="button" id="btn-cancel-reject-retre" class="btn-retre-cancel">Anile</button>
+                            <button type="button" id="btn-confirm-reject-retre" class="btn-retre-confirm-reject">Konfime Rejè</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+                
+        
 
             <!-- SEKSYON 4: ISTORIK -->
             <section id="sec-istorik" class="admin-section hidden"></section>
