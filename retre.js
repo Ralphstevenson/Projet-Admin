@@ -1,19 +1,22 @@
-import { getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 import {
-  getFirestore,
-  collection,
-  onSnapshot,
-  doc,
-  updateDoc,
-  deleteDoc
-} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+  getDatabase,
+  ref,
+  onValue,
+  update,
+  remove
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-const app = getApp();
+function resolveApp() {
+  if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
+  if (getApps().length) return getApp();
+  return initializeApp(window.__ECHANJ_FIREBASE_CONFIG__ || {});
+}
+
+const app = resolveApp();
 const auth = getAuth(app);
 const rtdb = getDatabase(app);
-const firestore = getFirestore(app);
 
 let allWithdrawals = [];
 let usersProfileMap = {};
@@ -32,10 +35,21 @@ function formatHtg(val) {
   })} HTG`;
 }
 
+function getTimestampMs(ts) {
+  if (!ts) return 0;
+  if (typeof ts === "number") return ts;
+  if (typeof ts?.toDate === "function") {
+    const dt = ts.toDate();
+    return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
+  }
+  const d = new Date(ts);
+  return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+}
+
 function formatDate(ts) {
-  if (!ts) return "--";
-  const d = typeof ts?.toDate === "function" ? ts.toDate() : new Date(ts);
-  if (Number.isNaN(d.getTime())) return String(ts);
+  const ms = getTimestampMs(ts);
+  if (!ms) return "--";
+  const d = new Date(ms);
   return `${d.toLocaleDateString("fr-FR")} ${d.toLocaleTimeString("fr-FR", {
     hour: "2-digit",
     minute: "2-digit"
@@ -44,8 +58,12 @@ function formatDate(ts) {
 
 function normalizeStatus(status) {
   const s = String(status || "pending").toLowerCase().trim();
-  if (s === "approved" || s === "valide" || s === "approuvé" || s === "approuve") return "approved";
-  if (s === "rejected" || s === "rejete" || s === "rejeté") return "rejected";
+  if (s === "approved" || s === "valide" || s === "validated" || s === "approuvé" || s === "approuve") {
+    return "approved";
+  }
+  if (s === "rejected" || s === "rejete" || s === "rejeté" || s === "failed" || s === "echwe") {
+    return "rejected";
+  }
   return "pending";
 }
 
@@ -118,8 +136,7 @@ function buildUsersSummary() {
       entry.rejectedCount += 1;
     }
 
-    const d = typeof item.createdAt?.toDate === "function" ? item.createdAt.toDate() : new Date(item.createdAt || 0);
-    const ms = Number.isNaN(d.getTime()) ? 0 : d.getTime();
+    const ms = getTimestampMs(item.createdAt);
     if (ms > entry.lastCreatedMs) entry.lastCreatedMs = ms;
 
     entry.items.push(item);
@@ -148,10 +165,9 @@ function buildUsersSummary() {
 }
 
 function updateStatsUI(totalUsersCount) {
-  const pendingCount = allWithdrawals.filter((t) => normalizeStatus(t.status) === "pending").length;
-  const pendingVolume = allWithdrawals
-    .filter((t) => normalizeStatus(t.status) === "pending")
-    .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const pendingItems = allWithdrawals.filter((t) => normalizeStatus(t.status) === "pending");
+  const pendingCount = pendingItems.length;
+  const pendingVolume = pendingItems.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
   const elUsers = document.getElementById("admin-retre-count-users");
   const elPending = document.getElementById("admin-retre-count-pending");
@@ -327,14 +343,15 @@ async function approveRetreRequest(docId) {
   renderRetreView();
 
   try {
-    await updateDoc(doc(firestore, "withdrawals", docId), {
-      status: "Approuvé",
-      approvedAt: new Date().toISOString(),
+    await update(ref(rtdb, `withdrawals/${docId}`), {
+      status: "approved",
+      statusLabel: "Approuvé",
+      approvedAt: Date.now(),
       approvedBy: auth.currentUser?.uid || "admin"
     });
     alert(`Demann retrè ${docId} (${formatHtg(item.amount)}) apwouve.`);
   } catch (err) {
-    console.error("Erè apwobasyon retrè Firestore:", err);
+    console.error("Erè apwobasyon retrè RTDB:", err);
     alert("Erè pandan apwobasyon retrè a: " + err.message);
   } finally {
     processingDocId = null;
@@ -371,14 +388,15 @@ async function confirmRejectRetreRequest() {
   renderRetreView();
 
   try {
-    await updateDoc(doc(firestore, "withdrawals", docId), {
-      status: "Rejeté",
+    await update(ref(rtdb, `withdrawals/${docId}`), {
+      status: "rejected",
+      statusLabel: "Rejeté",
       rejectReason: reasonText,
-      rejectedAt: new Date().toISOString(),
+      rejectedAt: Date.now(),
       rejectedBy: auth.currentUser?.uid || "admin"
     });
   } catch (err) {
-    console.error("Erè rejè retrè Firestore:", err);
+    console.error("Erè rejè retrè RTDB:", err);
     alert("Pa t kapab rejte demann retrè a: " + err.message);
   } finally {
     processingDocId = null;
@@ -393,9 +411,9 @@ async function deleteRetreRequest(docId) {
   renderRetreView();
 
   try {
-    await deleteDoc(doc(firestore, "withdrawals", docId));
+    await remove(ref(rtdb, `withdrawals/${docId}`));
   } catch (err) {
-    console.error("Erè sipresyon retrè Firestore:", err);
+    console.error("Erè sipresyon retrè RTDB:", err);
     alert("Pa t kapab efase demann lan: " + err.message);
   } finally {
     processingDocId = null;
@@ -404,41 +422,55 @@ async function deleteRetreRequest(docId) {
 }
 
 function listenToUsersProfiles() {
-  onValue(ref(rtdb, "users"), (snapshot) => {
-    const nextMap = {};
-    if (snapshot.exists()) {
-      snapshot.forEach((child) => {
-        nextMap[child.key] = child.val() || {};
-      });
+  onValue(
+    ref(rtdb, "users"),
+    (snapshot) => {
+      const nextMap = {};
+      if (snapshot.exists()) {
+        snapshot.forEach((child) => {
+          nextMap[child.key] = child.val() || {};
+        });
+      }
+      usersProfileMap = nextMap;
+      renderRetreView();
+    },
+    (err) => {
+      console.warn("Lekti profil users RTDB:", err);
     }
-    usersProfileMap = nextMap;
-    renderRetreView();
-  });
+  );
 }
 
-function listenToWithdrawalsFirestore() {
-  onSnapshot(collection(firestore, "withdrawals"), (snapshot) => {
-    const list = [];
-    snapshot.forEach((docSnap) => {
-      list.push({
-        id: docSnap.id,
-        ...docSnap.data()
+function listenToWithdrawalsRtdb() {
+  onValue(
+    ref(rtdb, "withdrawals"),
+    (snapshot) => {
+      const list = [];
+      if (snapshot.exists()) {
+        snapshot.forEach((child) => {
+          const val = child.val() || {};
+          list.push({
+            id: child.key,
+            ...val
+          });
+        });
+      }
+
+      list.sort((a, b) => {
+        const aPend = normalizeStatus(a.status) === "pending";
+        const bPend = normalizeStatus(b.status) === "pending";
+        if (aPend !== bPend) return aPend ? -1 : 1;
+        return getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt);
       });
-    });
 
-    list.sort((a, b) => {
-      const aPend = normalizeStatus(a.status) === "pending";
-      const bPend = normalizeStatus(b.status) === "pending";
-      if (aPend !== bPend) return aPend ? -1 : 1;
-
-      const dA = typeof a.createdAt?.toDate === "function" ? a.createdAt.toDate() : new Date(a.createdAt || 0);
-      const dB = typeof b.createdAt?.toDate === "function" ? b.createdAt.toDate() : new Date(b.createdAt || 0);
-      return (Number.isNaN(dB.getTime()) ? 0 : dB.getTime()) - (Number.isNaN(dA.getTime()) ? 0 : dA.getTime());
-    });
-
-    allWithdrawals = list;
-    renderRetreView();
-  });
+      allWithdrawals = list;
+      renderRetreView();
+    },
+    (err) => {
+      console.warn("Lekti withdrawals RTDB:", err);
+      allWithdrawals = [];
+      renderRetreView();
+    }
+  );
 }
 
 function initAdminRetre() {
@@ -500,7 +532,7 @@ function initAdminRetre() {
   document.getElementById("btn-confirm-reject-retre")?.addEventListener("click", confirmRejectRetreRequest);
 
   listenToUsersProfiles();
-  listenToWithdrawalsFirestore();
+  listenToWithdrawalsRtdb();
 }
 
 onAuthStateChanged(auth, (user) => {
