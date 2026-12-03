@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="./onoff.css">
     <link rel="stylesheet" href="./echanj.css">
     <link rel="stylesheet" href="./retre.css">
-     <link rel="stylesheet" href="./istorik.css">
+    <link rel="stylesheet" href="./istorik-admin.css">
 </head>
 <body>
 
@@ -368,115 +368,145 @@
             <section id="sec-istorik" class="admin-section hidden" aria-label="Istorik Tranzaksyon Admin">
                 <div class="dashboard-header">
                     <h2>Istorik Tranzaksyon</h2>
-                    <p>Swiv tout demann retrè, echanj, ak operasyon USDT kliyan yo an tan reyèl.</p>
+                    <p>Klike sou non yon kliyan pou wè tout tranzaksyon li fè yo nèt.</p>
                 </div>
 
-                <div class="settings-container">
-                    <div class="admin-section-header">
-                        <h3><i class="fas fa-list-alt"></i> Santral Tranzaksyon</h3>
+                <div class="settings-container admin-ist-shell">
+                    <div class="admin-ist-topbar">
+                        <h3><i class="fas fa-history"></i> Santral Tranzaksyon</h3>
 
-                        <!-- Yon sèl bouton pou ekspòte rapò tranzaksyon filtre yo -->
-                        <button type="button" id="btn-export-istorik-admin" class="btn-save">
+                        <button type="button" id="btn-export-istorik-admin" class="btn-ist-export">
                             <i class="fas fa-download"></i>
                             <span>Ekspòte Rapò</span>
                         </button>
                     </div>
 
                     <!-- 4 Kat Rezime -->
-                    <div class="admin-stats-grid">
-                        <div class="admin-stat-card">
-                            <span class="stat-label">Total Tranzaksyon</span>
-                            <strong id="admin-ist-total-count" class="stat-value">0</strong>
+                    <div class="admin-ist-stats">
+                        <div class="ist-stat-box">
+                            <span class="ist-stat-label">Kliyan</span>
+                            <strong id="admin-ist-clients-count" class="ist-stat-num">0</strong>
                         </div>
-                        <div class="admin-stat-card">
-                            <span class="stat-label">An Atant</span>
-                            <strong id="admin-ist-pending-count" class="stat-value stat-amber">0</strong>
+                        <div class="ist-stat-box">
+                            <span class="ist-stat-label">Total Tranzaksyon</span>
+                            <strong id="admin-ist-total-count" class="ist-stat-num">0</strong>
                         </div>
-                        <div class="admin-stat-card">
-                            <span class="stat-label">Volim Apwouve (HTG)</span>
-                            <strong id="admin-ist-approved-htg" class="stat-value stat-green">0.00 HTG</strong>
+                        <div class="ist-stat-box">
+                            <span class="ist-stat-label">An Atant</span>
+                            <strong id="admin-ist-pending-count" class="ist-stat-num is-amber">0</strong>
                         </div>
-                        <div class="admin-stat-card">
-                            <span class="stat-label">Rejte / Echwe</span>
-                            <strong id="admin-ist-failed-count" class="stat-value stat-red">0</strong>
+                        <div class="ist-stat-box">
+                            <span class="ist-stat-label">Volim Apwouve</span>
+                            <strong id="admin-ist-approved-htg" class="ist-stat-num is-green">0.00 HTG</strong>
                         </div>
                     </div>
 
-                    <!-- Onglet Klasifikasyon -->
-                    <div class="admin-ist-tabs" role="tablist">
-                        <button type="button" class="admin-ist-tab active" data-admin-ist-tab="tout">Tout</button>
-                        <button type="button" class="admin-ist-tab" data-admin-ist-tab="retre">Retrè</button>
-                        <button type="button" class="admin-ist-tab" data-admin-ist-tab="echanj">Echanj</button>
-                        <button type="button" class="admin-ist-tab" data-admin-ist-tab="usdt">USDT</button>
-                        <button type="button" class="admin-ist-tab" data-admin-ist-tab="echwe">Echwe</button>
-                    </div>
-
-                    <!-- Filtè Rechèch, Dat, Estati ak Reyinisyalize -->
-                    <div class="admin-ist-filters">
-                        <div class="admin-search-box">
+                    <!-- Filtè Rechèch, Dat, Estati ak Reyinisyalize (avèk opsyon Wi / Non) -->
+                    <div class="admin-ist-controls">
+                        <div class="ist-search-wrap">
                             <i class="fas fa-search"></i>
                             <input
                                 type="text"
                                 id="admin-ist-search"
-                                placeholder="Chèche ID, UID, non, nimewo, rezo (MonCash, NatCash, BEP20) oswa TXID..."
+                                class="ist-input"
+                                placeholder="Chèche non kliyan, ID, UID, nimewo, rezo (MonCash, NatCash, BEP20) oswa TXID..."
                             >
                         </div>
 
-                        <div class="admin-filter-row">
-                            <input type="date" id="admin-ist-date" class="admin-filter-input" aria-label="Filtre pa dat">
+                        <div class="ist-filter-grid">
+                            <input type="date" id="admin-ist-date" class="ist-input" aria-label="Filtre pa dat">
 
-                            <select id="admin-ist-status" class="admin-filter-select" aria-label="Filtre pa estati">
+                            <select id="admin-ist-status" class="ist-select" aria-label="Filtre pa estati">
                                 <option value="all">Tout Estati</option>
                                 <option value="pending">An atant</option>
                                 <option value="approved">Apwouve</option>
                                 <option value="rejected">Rejte</option>
                             </select>
 
-                            <button type="button" id="btn-reset-istorik-filters" class="btn-secondary">
-                                Reyinisyalize
+                            <button type="button" id="btn-reset-istorik-filters" class="btn-ist-reset">
+                                <i class="fas fa-rotate-left"></i>
+                                <span>Reyinisyalize</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Kontenè Lis Tranzaksyon Yo -->
-                    <div id="admin-istorik-list" class="admin-ist-list">
-                        <div class="admin-empty-state">N ap chache tranzaksyon yo...</div>
+                    <!-- VI 1: LIS TOUT KLIYAN YO PA NON -->
+                    <div id="admin-ist-clients-view" class="ist-clients-list">
+                        <div class="ist-empty-box">N ap chache lis kliyan yo...</div>
+                    </div>
+
+                    <!-- VI 2: TOUT TRANZAKSYON KLIYAN AN NÈT LÈ W KLIKE SOU NON LI -->
+                    <div id="admin-ist-client-detail-view" class="ist-client-detail hidden">
+                        <div class="ist-detail-top">
+                            <button type="button" id="btn-back-to-ist-clients" class="btn-ist-back">
+                                <i class="fas fa-arrow-left"></i>
+                                <span>Tout Kliyan Yo</span>
+                            </button>
+                            <div id="admin-ist-selected-client-banner" class="ist-selected-banner"></div>
+                        </div>
+
+                        <div class="ist-subtabs" role="tablist">
+                            <button type="button" class="ist-subtab active" data-admin-ist-tab="tout">Tout</button>
+                            <button type="button" class="ist-subtab" data-admin-ist-tab="retre">Retrè</button>
+                            <button type="button" class="ist-subtab" data-admin-ist-tab="echanj">Echanj</button>
+                            <button type="button" class="ist-subtab" data-admin-ist-tab="usdt">USDT</button>
+                            <button type="button" class="ist-subtab" data-admin-ist-tab="echwe">Rejte</button>
+                        </div>
+
+                        <div id="admin-istorik-list" class="ist-tx-list"></div>
                     </div>
                 </div>
 
-                <!-- Modal Detay / Resi Tranzaksyon Admin -->
-                <div id="admin-ist-detail-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="admin-ist-modal-title">
-                    <div class="admin-modal-card">
-                        <div class="admin-modal-header">
-                            <h3 id="admin-ist-modal-title">Detay Tranzaksyon</h3>
-                            <button type="button" id="btn-close-ist-detail" class="admin-modal-close" aria-label="Fèmen">&times;</button>
+                <!-- MODAL KONFIMASYON REYINISYALIZE (WI / NON) -->
+                <div id="admin-ist-reset-modal" class="ist-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ist-reset-title">
+                    <div class="ist-modal-card">
+                        <div class="ist-modal-head">
+                            <h3 id="ist-reset-title"><i class="fas fa-triangle-exclamation"></i> Konfime Reyinisyalizasyon</h3>
+                            <button type="button" id="btn-close-ist-reset" class="ist-modal-x" aria-label="Fèmen">&times;</button>
                         </div>
-                        <div id="admin-ist-detail-body" class="admin-modal-body"></div>
-                        <div class="admin-modal-footer">
-                            <button type="button" id="btn-close-ist-detail-footer" class="btn-secondary">Fèmen</button>
+                        <div class="ist-modal-body">
+                            <p class="ist-modal-msg">Èske w sèten ou vle reyinisyalize tout filtè istorik yo kounye a?</p>
+                        </div>
+                        <div class="ist-modal-foot">
+                            <button type="button" id="btn-confirm-ist-reset-no" class="btn-ist-no">Non</button>
+                            <button type="button" id="btn-confirm-ist-reset-yes" class="btn-ist-yes">Wi</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Modal Rezon Rejè Tranzaksyon Admin -->
-                <div id="admin-ist-reject-modal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="admin-ist-reject-title">
-                    <div class="admin-modal-card">
-                        <div class="admin-modal-header">
-                            <h3 id="admin-ist-reject-title">Rezon Rejè Tranzaksyon</h3>
-                            <button type="button" id="btn-close-ist-reject" class="admin-modal-close" aria-label="Fèmen">&times;</button>
+                <!-- MODAL DETAY TRANZAKSYON -->
+                <div id="admin-ist-detail-modal" class="ist-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-ist-modal-title">
+                    <div class="ist-modal-card">
+                        <div class="ist-modal-head">
+                            <h3 id="admin-ist-modal-title"><i class="fas fa-receipt"></i> Detay Tranzaksyon</h3>
+                            <button type="button" id="btn-close-ist-detail" class="ist-modal-x" aria-label="Fèmen">&times;</button>
                         </div>
-                        <div class="admin-modal-body">
-                            <label for="admin-ist-reject-reason" class="admin-field-label">Ekri rezon an pou kliyan an:</label>
+                        <div id="admin-ist-detail-body" class="ist-modal-body"></div>
+                        <div class="ist-modal-foot">
+                            <button type="button" id="btn-close-ist-detail-footer" class="btn-ist-no">Fèmen</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODAL REZON REJÈ TRANZAKSYON -->
+                <div id="admin-ist-reject-modal" class="ist-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-ist-reject-title">
+                    <div class="ist-modal-card">
+                        <div class="ist-modal-head">
+                            <h3 id="admin-ist-reject-title"><i class="fas fa-ban"></i> Rezon Rejè Tranzaksyon</h3>
+                            <button type="button" id="btn-close-ist-reject" class="ist-modal-x" aria-label="Fèmen">&times;</button>
+                        </div>
+                        <div class="ist-modal-body">
+                            <label for="admin-ist-reject-reason" class="ist-modal-label">Ekri rezon an pou kliyan an:</label>
                             <input
                                 type="text"
                                 id="admin-ist-reject-reason"
-                                class="admin-filter-input"
+                                class="ist-input"
                                 placeholder="Ex: Nimewo oswa referans pa koresponn..."
                             >
                         </div>
-                        <div class="admin-modal-footer">
-                            <button type="button" id="btn-cancel-ist-reject" class="btn-secondary">Anile</button>
-                            <button type="button" id="btn-confirm-ist-reject" class="btn-reject-minit">Konfime Rejè</button>
+                        <div class="ist-modal-foot">
+                            <button type="button" id="btn-cancel-ist-reject" class="btn-ist-no">Anile</button>
+                            <button type="button" id="btn-confirm-ist-reject" class="btn-ist-danger">Konfime Rejè</button>
                         </div>
                     </div>
                 </div>
@@ -516,6 +546,6 @@
     <script type="module" src="./onoff.js"></script>
     <script type="module" src="./echanj.js"></script>
     <script type="module" src="./retre.js"></script>
-    <script type="module" src="./istorik.js"></script>
+    <script type="module" src="./istorik-admin.js"></script>
 </body>
 </html>
