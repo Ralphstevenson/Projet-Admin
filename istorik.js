@@ -22,6 +22,7 @@ let allWithdrawals = [];
 let allTransactions = [];
 let usersProfileMap = {};
 
+let selectedClientUid = null;
 let activeTab = "tout"; // "tout" | "retre" | "echanj" | "usdt" | "echwe"
 let statusFilter = "all"; // "all" | "pending" | "approved" | "rejected"
 let dateFilter = "";
@@ -89,7 +90,11 @@ function isWithdrawRecord(tx) {
 
 function isExchangeRecord(tx) {
   const t = String(tx?.type || "").toLowerCase().trim();
-  return !isUsdtRecord(tx) && !isWithdrawRecord(tx) && (t === "echanj_minit" || t === "echanj" || t === "exchange" || t === "depot" || t === "deposit");
+  return (
+    !isUsdtRecord(tx) &&
+    !isWithdrawRecord(tx) &&
+    ["echanj_minit", "echanj", "exchange", "depot", "deposit"].includes(t)
+  );
 }
 
 function getRecordHtgValue(tx) {
@@ -99,7 +104,7 @@ function getRecordHtgValue(tx) {
   return toNumber(tx?.amount);
 }
 
-function getUserName(uid, fallbackHolder = "", fallbackPhone = "") {
+function getClientName(uid, fallbackHolder = "", fallbackPhone = "") {
   const u = usersProfileMap[uid] || {};
   return (
     u.fullName ||
@@ -109,8 +114,18 @@ function getUserName(uid, fallbackHolder = "", fallbackPhone = "") {
     fallbackHolder ||
     u.phone ||
     fallbackPhone ||
-    `Itilizatè (${String(uid || "").slice(0, 8) || "N/A"})`
+    `Kliyan (${String(uid || "").slice(0, 8) || "N/A"})`
   );
+}
+
+function getClientSubInfo(uid, fallbackPhone = "") {
+  const u = usersProfileMap[uid] || {};
+  const parts = [];
+  const phone = u.phone || u.telephone || fallbackPhone;
+  if (phone) parts.push(phone);
+  if (u.email) parts.push(u.email);
+  if (uid) parts.push(`UID: ${uid}`);
+  return parts.join(" • ");
 }
 
 function getCombinedRecords() {
@@ -143,60 +158,111 @@ function getCombinedRecords() {
   });
 }
 
-function getFilteredRecords(records) {
-  return records.filter((tx) => {
-    if (activeTab === "retre" && !isWithdrawRecord(tx)) return false;
-    if (activeTab === "echanj" && !isExchangeRecord(tx)) return false;
-    if (activeTab === "usdt" && !isUsdtRecord(tx)) return false;
-    if (activeTab === "echwe" && normalizeStatus(tx.status) !== "rejected") return false;
+function matchesCommonFilters(tx) {
+  const st = normalizeStatus(tx.status);
+  if (statusFilter !== "all" && st !== statusFilter) return false;
 
-    const st = normalizeStatus(tx.status);
-    if (statusFilter !== "all" && st !== statusFilter) return false;
+  if (dateFilter) {
+    const ms = getTimestampMs(tx.createdAt);
+    if (!ms) return false;
+    const isoDay = new Date(ms).toISOString().slice(0, 10);
+    if (isoDay !== dateFilter) return false;
+  }
 
-    if (dateFilter) {
-      const ms = getTimestampMs(tx.createdAt);
-      if (!ms) return false;
-      const isoDay = new Date(ms).toISOString().slice(0, 10);
-      if (isoDay !== dateFilter) return false;
-    }
+  if (searchQuery) {
+    const uName = getClientName(tx.uid, tx.receiver, tx.phone);
+    const hay = [
+      tx.id,
+      tx.uid,
+      uName,
+      tx.type,
+      tx.subType,
+      tx.method,
+      tx.methodKey,
+      tx.rezo,
+      tx.network,
+      tx.phone,
+      tx.userPhone,
+      tx.receiver,
+      tx.txHash,
+      tx.mobileMoneyTxId,
+      tx.receivingWalletAddress,
+      tx.target,
+      tx.status,
+      tx.rejectReason
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
 
-    if (searchQuery) {
-      const uName = getUserName(tx.uid, tx.receiver, tx.phone);
-      const hay = [
-        tx.id,
-        tx.uid,
-        uName,
-        tx.type,
-        tx.subType,
-        tx.method,
-        tx.methodKey,
-        tx.rezo,
-        tx.network,
-        tx.phone,
-        tx.userPhone,
-        tx.receiver,
-        tx.txHash,
-        tx.mobileMoneyTxId,
-        tx.receivingWalletAddress,
-        tx.target,
-        tx.status,
-        tx.rejectReason
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
+    if (!hay.includes(searchQuery)) return false;
+  }
 
-      if (!hay.includes(searchQuery)) return false;
-    }
-
-    return true;
-  });
+  return true;
 }
 
-function updateStats(records) {
+function matchesTabFilter(tx, tab) {
+  if (tab === "retre") return isWithdrawRecord(tx);
+  if (tab === "echanj") return isExchangeRecord(tx);
+  if (tab === "usdt") return isUsdtRecord(tx);
+  if (tab === "echwe") return normalizeStatus(tx.status) === "rejected";
+  return true;
+}
+
+function buildClientsSummary(records) {
+  const map = new Map();
+
+  for (const tx of records) {
+    const uid = tx.uid || "unknown";
+    if (!map.has(uid)) {
+      map.set(uid, {
+        uid,
+        name: getClientName(uid, tx.receiver, tx.phone),
+        subInfo: getClientSubInfo(uid, tx.phone),
+        totalCount: 0,
+        pendingCount: 0,
+        approvedCount: 0,
+        rejectedCount: 0,
+        totalVolume: 0,
+        lastMs: 0,
+        items: []
+      });
+    }
+
+    const entry = map.get(uid);
+    const st = normalizeStatus(tx.status);
+    entry.totalCount += 1;
+    entry.totalVolume += getRecordHtgValue(tx);
+
+    if (st === "pending") entry.pendingCount += 1;
+    else if (st === "approved") entry.approvedCount += 1;
+    else if (st === "rejected") entry.rejectedCount += 1;
+
+    const ms = getTimestampMs(tx.createdAt);
+    if (ms > entry.lastMs) entry.lastMs = ms;
+
+    entry.items.push(tx);
+  }
+
+  const list = Array.from(map.values()).filter((client) => {
+    const matchingItems = client.items.filter((tx) => matchesCommonFilters(tx));
+    if (matchingItems.length === 0) return false;
+    client.filteredCount = matchingItems.length;
+    return true;
+  });
+
+  list.sort((a, b) => {
+    if (a.pendingCount > 0 && b.pendingCount === 0) return -1;
+    if (b.pendingCount > 0 && a.pendingCount === 0) return 1;
+    return b.lastMs - a.lastMs;
+  });
+
+  return list;
+}
+
+function updateStats(records, clientsCount) {
   const totalCount = records.length;
   const pendingCount = records.filter((t) => normalizeStatus(t.status) === "pending").length;
-  const failedCount = records.filter((t) => normalizeStatus(t.status) === "rejected").length;
   const approvedHtg = records
     .filter((t) => normalizeStatus(t.status) === "approved")
     .reduce((sum, t) => sum + getRecordHtgValue(t), 0);
@@ -206,78 +272,135 @@ function updateStats(records) {
     if (el) el.textContent = val;
   };
 
+  setTxt("admin-ist-clients-count", String(clientsCount));
   setTxt("admin-ist-total-count", String(totalCount));
   setTxt("admin-ist-pending-count", String(pendingCount));
   setTxt("admin-ist-approved-htg", formatHtg(approvedHtg));
-  setTxt("admin-ist-failed-count", String(failedCount));
 }
 
-function renderAdminIstorik() {
-  const listEl = document.getElementById("admin-istorik-list");
-  if (!listEl) return;
+function renderClientsListView(clientsList) {
+  const clientsView = document.getElementById("admin-ist-clients-view");
+  const detailView = document.getElementById("admin-ist-client-detail-view");
+  if (!clientsView || !detailView) return;
 
-  const combined = getCombinedRecords();
-  updateStats(combined);
+  clientsView.classList.remove("hidden");
+  detailView.classList.add("hidden");
 
-  const filtered = getFilteredRecords(combined);
-
-  if (!filtered.length) {
-    listEl.innerHTML = `<div class="admin-empty-state">Pa gen okenn tranzaksyon ki koresponn ak filtè sa yo.</div>`;
+  if (!clientsList.length) {
+    clientsView.innerHTML = `<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo.</div>`;
     return;
   }
 
-  listEl.innerHTML = filtered
+  clientsView.innerHTML = clientsList
+    .map(
+      (c) => `
+        <button type="button" class="ist-client-card ${c.pendingCount > 0 ? "has-pending" : ""}" data-open-ist-client="${c.uid}">
+          <div>
+            <div class="ist-client-title">
+              <i class="fas fa-user"></i>
+              <span>${c.name}</span>
+            </div>
+            <div class="ist-client-meta">${c.subInfo || c.uid}</div>
+            <div class="ist-client-pills">
+              <span class="ist-pill">Tranzaksyon: ${c.totalCount}</span>
+              <span class="ist-pill pending">An atant: ${c.pendingCount}</span>
+              <span class="ist-pill approved">Apwouve: ${c.approvedCount}</span>
+              <span class="ist-pill rejected">Rejte: ${c.rejectedCount}</span>
+            </div>
+          </div>
+
+          <div class="ist-client-right">
+            <span class="ist-client-volume">${formatHtg(c.totalVolume)}</span>
+            <span class="ist-client-open">Wè tout sa l fè <i class="fas fa-chevron-right"></i></span>
+          </div>
+        </button>
+      `
+    )
+    .join("");
+}
+
+function renderClientDetailView(allRecords) {
+  const clientsView = document.getElementById("admin-ist-clients-view");
+  const detailView = document.getElementById("admin-ist-client-detail-view");
+  const bannerEl = document.getElementById("admin-ist-selected-client-banner");
+  const listEl = document.getElementById("admin-istorik-list");
+  if (!clientsView || !detailView || !listEl) return;
+
+  clientsView.classList.add("hidden");
+  detailView.classList.remove("hidden");
+
+  const clientAllTx = allRecords.filter((tx) => (tx.uid || "unknown") === selectedClientUid);
+  const clientFilteredTx = clientAllTx.filter(
+    (tx) => matchesTabFilter(tx, activeTab) && matchesCommonFilters(tx)
+  );
+
+  if (bannerEl) {
+    const clientName = getClientName(selectedClientUid);
+    const clientSub = getClientSubInfo(selectedClientUid);
+    bannerEl.innerHTML = `
+      <div>
+        <strong style="font-size:15px;color:#ffffff;">${clientName}</strong>
+        <div class="ist-client-meta">${clientSub || selectedClientUid}</div>
+      </div>
+      <span class="ist-pill approved">${clientFilteredTx.length} / ${clientAllTx.length} operasyon</span>
+    `;
+  }
+
+  if (!clientFilteredTx.length) {
+    listEl.innerHTML = `<div class="ist-empty-box">Pa gen tranzaksyon pou onglet oswa filtè sa a pou kliyan sa a.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = clientFilteredTx
     .map((tx) => {
       const badge = getStatusBadge(tx.status);
       const isPending = badge.key === "pending";
       const busy = processingKey === tx.id;
-      const clientName = getUserName(tx.uid, tx.receiver, tx.phone);
+      const clientName = getClientName(tx.uid, tx.receiver, tx.phone);
       const methodLabel = isUsdtRecord(tx)
         ? `USDT (${tx.network || "BEP20"})`
         : tx.method || tx.rezo || tx.type || "Tranzaksyon";
       const contactInfo = tx.phone || tx.userPhone || tx.target || tx.txHash || "--";
       const htgVal = getRecordHtgValue(tx);
-      const usdtPart = isUsdtRecord(tx)
+      const usdtInfo = isUsdtRecord(tx)
         ? ` • <strong>${toNumber(tx.netUsdt || tx.amountUsdt).toFixed(4)} USDT</strong>`
         : "";
 
       return `
-        <div class="admin-tx-card status-${badge.key}" data-tx-id="${tx.id}">
-          <div class="admin-tx-top">
+        <div class="ist-tx-card status-${badge.key}" data-tx-id="${tx.id}">
+          <div class="ist-tx-head">
             <div>
               <strong>${methodLabel}</strong> • <span>${formatDateTime(tx.createdAt)}</span>
-              <div class="admin-tx-id">ID: <code>${tx.id}</code> • Kliyan: <strong>${clientName}</strong></div>
+              <div class="ist-tx-sub">ID: <code>${tx.id}</code> • Kliyan: <strong>${clientName}</strong></div>
             </div>
-            <span class="admin-tx-badge" style="background:${badge.color};color:#06131c;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">
-              ${badge.label}
-            </span>
+            <span class="ist-badge" style="background:${badge.color};">${badge.label}</span>
           </div>
 
-          <div class="admin-tx-body">
-            <div><span>Montan:</span> <strong class="highlight-green">${formatHtg(htgVal)}</strong>${usdtPart}</div>
+          <div class="ist-tx-grid">
+            <div><span>Montan:</span> <strong class="is-green">${formatHtg(htgVal)}</strong>${usdtInfo}</div>
             <div><span>Kont / Ref:</span> <strong>${contactInfo}</strong></div>
             <div><span>Titulè:</span> <strong>${tx.receiver || "--"}</strong></div>
             <div><span>UID:</span> <code>${tx.uid || "--"}</code></div>
-            ${tx.rejectReason ? `<div class="reject-note"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
+            ${tx.rejectReason ? `<div class="ist-reject-line"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
           </div>
 
-          <div class="admin-tx-actions">
-            <button type="button" class="btn-secondary" data-ist-action="detail" data-id="${tx.id}" data-source="${tx._source}">
+          <div class="ist-tx-actions">
+            <button type="button" class="btn-ist-detail" data-ist-action="detail" data-id="${tx.id}" data-source="${tx._source}">
               <i class="fas fa-eye"></i> Detay
             </button>
             ${
               isPending
                 ? `
-                  <button type="button" class="btn-approve-minit" data-ist-action="approve" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
+                  <button type="button" class="btn-ist-approve" data-ist-action="approve" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
                     ${busy ? "N ap trete..." : "Apwouve"}
                   </button>
-                  <button type="button" class="btn-reject-minit" data-ist-action="reject" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
+                  <button type="button" class="btn-ist-reject" data-ist-action="reject" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
                     Rejte
                   </button>
                 `
                 : ""
             }
-            <button type="button" class="btn-delete-minit" data-ist-action="delete" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
+            <button type="button" class="btn-ist-delete" data-ist-action="delete" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
               Efase
             </button>
           </div>
@@ -287,31 +410,87 @@ function renderAdminIstorik() {
     .join("");
 }
 
+function renderAdminIstorik() {
+  const combined = getCombinedRecords();
+  const clientsList = buildClientsSummary(combined);
+  updateStats(combined, clientsList.length);
+
+  if (selectedClientUid) {
+    const stillExists = combined.some((t) => (t.uid || "unknown") === selectedClientUid);
+    if (!stillExists) {
+      selectedClientUid = null;
+      activeTab = "tout";
+    }
+  }
+
+  document.querySelectorAll("[data-admin-ist-tab]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.adminIstTab === activeTab);
+  });
+
+  if (selectedClientUid) {
+    renderClientDetailView(combined);
+  } else {
+    renderClientsListView(clientsList);
+  }
+}
+
+/* Modal Reyinisyalize (Wi / Non) */
+function openResetConfirmModal() {
+  document.getElementById("admin-ist-reset-modal")?.classList.remove("hidden");
+}
+
+function closeResetConfirmModal() {
+  document.getElementById("admin-ist-reset-modal")?.classList.add("hidden");
+}
+
+function executeResetFilters() {
+  selectedClientUid = null;
+  activeTab = "tout";
+  statusFilter = "all";
+  dateFilter = "";
+  searchQuery = "";
+
+  const searchInp = document.getElementById("admin-ist-search");
+  const dateInp = document.getElementById("admin-ist-date");
+  const statusSel = document.getElementById("admin-ist-status");
+  if (searchInp) searchInp.value = "";
+  if (dateInp) dateInp.value = "";
+  if (statusSel) statusSel.value = "all";
+
+  closeResetConfirmModal();
+  renderAdminIstorik();
+}
+
+/* Modal Detay Tranzaksyon */
 function openDetailModal(txId, source) {
   const records = getCombinedRecords();
-  const tx = records.find((r) => String(r.id) === String(txId) && (!source || r._source === source))
-    || records.find((r) => String(r.id) === String(txId));
+  const tx =
+    records.find((r) => String(r.id) === String(txId) && (!source || r._source === source)) ||
+    records.find((r) => String(r.id) === String(txId));
   if (!tx) return;
 
   const badge = getStatusBadge(tx.status);
-  const clientName = getUserName(tx.uid, tx.receiver, tx.phone);
+  const clientName = getClientName(tx.uid, tx.receiver, tx.phone);
   const bodyEl = document.getElementById("admin-ist-detail-body");
   if (!bodyEl) return;
 
   bodyEl.innerHTML = `
-    <div class="receipt-grid" style="display:grid;gap:8px;font-size:14px;">
-      <div><strong>ID Tranzaksyon:</strong> <code>${tx.id}</code></div>
-      <div><strong>Koleksyon / Nœud:</strong> ${tx._source || "withdrawals"}</div>
-      <div><strong>Estati:</strong> <span style="color:${badge.color};font-weight:700;">${badge.label}</span></div>
-      <div><strong>Kliyan:</strong> ${clientName}</div>
-      <div><strong>UID:</strong> <code>${tx.uid || "--"}</code></div>
-      <div><strong>Tip / Metòd:</strong> ${tx.method || tx.rezo || tx.type || "--"}</div>
-      <div><strong>Montan HTG:</strong> ${formatHtg(getRecordHtgValue(tx))}</div>
-      ${isUsdtRecord(tx) ? `<div><strong>Montan USDT Nèt:</strong> ${toNumber(tx.netUsdt || tx.amountUsdt).toFixed(6)} USDT (${tx.network || "BEP20"})</div>` : ""}
-      <div><strong>Nimewo / Referans:</strong> ${tx.phone || tx.userPhone || tx.target || tx.txHash || "--"}</div>
-      <div><strong>Titulè Kont:</strong> ${tx.receiver || "--"}</div>
-      <div><strong>Dat &amp; Lè:</strong> ${formatDateTime(tx.createdAt)}</div>
-      ${tx.rejectReason ? `<div><strong>Rezon Rejè:</strong> ${tx.rejectReason}</div>` : ""}
+    <div class="ist-detail-rows">
+      <div class="ist-detail-row"><span>ID Tranzaksyon</span><code>${tx.id}</code></div>
+      <div class="ist-detail-row"><span>Estati</span><strong style="color:${badge.color};">${badge.label}</strong></div>
+      <div class="ist-detail-row"><span>Kliyan</span><strong>${clientName}</strong></div>
+      <div class="ist-detail-row"><span>UID</span><code>${tx.uid || "--"}</code></div>
+      <div class="ist-detail-row"><span>Tip / Metòd</span><strong>${tx.method || tx.rezo || tx.type || "--"}</strong></div>
+      <div class="ist-detail-row"><span>Montan HTG</span><strong class="is-green">${formatHtg(getRecordHtgValue(tx))}</strong></div>
+      ${
+        isUsdtRecord(tx)
+          ? `<div class="ist-detail-row"><span>Montan USDT Nèt</span><strong>${toNumber(tx.netUsdt || tx.amountUsdt).toFixed(6)} USDT (${tx.network || "BEP20"})</strong></div>`
+          : ""
+      }
+      <div class="ist-detail-row"><span>Nimewo / Referans</span><strong>${tx.phone || tx.userPhone || tx.target || tx.txHash || "--"}</strong></div>
+      <div class="ist-detail-row"><span>Titulè Kont</span><strong>${tx.receiver || "--"}</strong></div>
+      <div class="ist-detail-row"><span>Dat &amp; Lè</span><strong>${formatDateTime(tx.createdAt)}</strong></div>
+      ${tx.rejectReason ? `<div class="ist-detail-row"><span>Rezon Rejè</span><strong class="is-red">${tx.rejectReason}</strong></div>` : ""}
     </div>
   `;
 
@@ -322,6 +501,7 @@ function closeDetailModal() {
   document.getElementById("admin-ist-detail-modal")?.classList.add("hidden");
 }
 
+/* Modal Rejè */
 function openRejectModal(txId, source) {
   rejectContext = { id: txId, source: source || "withdrawals" };
   const inp = document.getElementById("admin-ist-reject-reason");
@@ -342,9 +522,8 @@ async function approveRecord(txId, source) {
   processingKey = txId;
   renderAdminIstorik();
 
-  const path = `${source || "withdrawals"}/${txId}`;
   try {
-    await update(ref(rtdb, path), {
+    await update(ref(rtdb, `${source || "withdrawals"}/${txId}`), {
       status: "approved",
       statusLabel: "Approuvé",
       approvedAt: Date.now(),
@@ -368,9 +547,8 @@ async function confirmRejectRecord() {
   processingKey = id;
   renderAdminIstorik();
 
-  const path = `${source || "withdrawals"}/${id}`;
   try {
-    await update(ref(rtdb, path), {
+    await update(ref(rtdb, `${source || "withdrawals"}/${id}`), {
       status: "rejected",
       statusLabel: "Rejeté",
       rejectReason: reason,
@@ -393,9 +571,8 @@ async function deleteRecord(txId, source) {
   processingKey = txId;
   renderAdminIstorik();
 
-  const path = `${source || "withdrawals"}/${txId}`;
   try {
-    await remove(ref(rtdb, path));
+    await remove(ref(rtdb, `${source || "withdrawals"}/${txId}`));
   } catch (err) {
     console.error("Erè sipresyon tranzaksyon:", err);
     alert("Pa t kapab efase tranzaksyon an: " + err.message);
@@ -406,25 +583,20 @@ async function deleteRecord(txId, source) {
 }
 
 function exportFilteredReportCsv() {
-  const filtered = getFilteredRecords(getCombinedRecords());
+  const combined = getCombinedRecords();
+  const filtered = combined.filter(
+    (tx) =>
+      (!selectedClientUid || (tx.uid || "unknown") === selectedClientUid) &&
+      matchesTabFilter(tx, activeTab) &&
+      matchesCommonFilters(tx)
+  );
+
   if (!filtered.length) {
     alert("Pa gen okenn tranzaksyon nan lis filtre aktyèl la pou ekspòte.");
     return;
   }
 
-  const headers = [
-    "ID",
-    "Sous",
-    "Estati",
-    "Kliyan",
-    "UID",
-    "Metod_Rezo",
-    "Montan_HTG",
-    "Kont_Ref",
-    "Titile",
-    "Dat"
-  ];
-
+  const headers = ["ID", "Sous", "Estati", "Kliyan", "UID", "Metod_Rezo", "Montan_HTG", "Kont_Ref", "Titile", "Dat"];
   const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
 
   const rows = filtered.map((tx) => {
@@ -433,7 +605,7 @@ function exportFilteredReportCsv() {
       tx.id,
       tx._source || "withdrawals",
       badge.label,
-      getUserName(tx.uid, tx.receiver, tx.phone),
+      getClientName(tx.uid, tx.receiver, tx.phone),
       tx.uid || "",
       tx.method || tx.rezo || tx.type || "",
       getRecordHtgValue(tx).toFixed(2),
@@ -449,9 +621,8 @@ function exportFilteredReportCsv() {
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const stamp = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = `Istorik-Admin-Echanj-Plus-${stamp}.csv`;
+  a.download = `Istorik-Admin-Echanj-Plus-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -509,12 +680,23 @@ function initAdminIstorik() {
   if (isInitialized) return;
   isInitialized = true;
 
+  document.getElementById("admin-ist-clients-view")?.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-open-ist-client]");
+    if (!card) return;
+    selectedClientUid = card.dataset.openIstClient || null;
+    activeTab = "tout";
+    renderAdminIstorik();
+  });
+
+  document.getElementById("btn-back-to-ist-clients")?.addEventListener("click", () => {
+    selectedClientUid = null;
+    activeTab = "tout";
+    renderAdminIstorik();
+  });
+
   document.querySelectorAll("[data-admin-ist-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeTab = btn.dataset.adminIstTab || "tout";
-      document.querySelectorAll("[data-admin-ist-tab]").forEach((b) => {
-        b.classList.toggle("active", b === btn);
-      });
       renderAdminIstorik();
     });
   });
@@ -534,25 +716,11 @@ function initAdminIstorik() {
     renderAdminIstorik();
   });
 
-  document.getElementById("btn-reset-istorik-filters")?.addEventListener("click", () => {
-    activeTab = "tout";
-    statusFilter = "all";
-    dateFilter = "";
-    searchQuery = "";
-
-    const searchInp = document.getElementById("admin-ist-search");
-    const dateInp = document.getElementById("admin-ist-date");
-    const statusSel = document.getElementById("admin-ist-status");
-    if (searchInp) searchInp.value = "";
-    if (dateInp) dateInp.value = "";
-    if (statusSel) statusSel.value = "all";
-
-    document.querySelectorAll("[data-admin-ist-tab]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.adminIstTab === "tout");
-    });
-
-    renderAdminIstorik();
-  });
+  /* Ouvri modal konfimasyon Wi / Non olye reyinisyalize dirèk */
+  document.getElementById("btn-reset-istorik-filters")?.addEventListener("click", openResetConfirmModal);
+  document.getElementById("btn-close-ist-reset")?.addEventListener("click", closeResetConfirmModal);
+  document.getElementById("btn-confirm-ist-reset-no")?.addEventListener("click", closeResetConfirmModal);
+  document.getElementById("btn-confirm-ist-reset-yes")?.addEventListener("click", executeResetFilters);
 
   document.getElementById("btn-export-istorik-admin")?.addEventListener("click", exportFilteredReportCsv);
 
