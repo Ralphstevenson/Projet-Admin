@@ -3,9 +3,11 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import {
   getDatabase,
   ref,
+  get,
   onValue,
   update,
-  remove
+  remove,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 function resolveApp() {
@@ -27,19 +29,23 @@ let allTransactions = [];
 let usersProfileMap = {};
 
 let selectedClientUid = null;
-let activeTab = "tout"; // "tout" | "retre" | "echanj" | "usdt" | "echwe"
-let statusFilter = "all"; // "all" | "pending" | "approved" | "rejected"
+let activeTab = "tout";
+let statusFilter = "all";
 let dateFilter = "";
 let searchQuery = "";
 
 let processingKey = null;
-let rejectContext = null; // { id, source: "withdrawals" | "transactions" }
+let rejectContext = null;
 let isInitialized = false;
 let listenersStarted = false;
 
 function toNumber(val) {
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
+}
+
+function roundMoney(val) {
+  return Math.round(toNumber(val) * 100) / 100;
 }
 
 function formatHtg(val) {
@@ -444,7 +450,6 @@ function renderAdminIstorik() {
   }
 }
 
-/* Modal Reyinisyalize (Wi / Non) */
 function openResetConfirmModal() {
   document.getElementById("admin-ist-reset-modal")?.classList.remove("hidden");
 }
@@ -471,7 +476,6 @@ function executeResetFilters() {
   renderAdminIstorik();
 }
 
-/* Modal Detay Tranzaksyon */
 function openDetailModal(txId, source) {
   const records = getCombinedRecords();
   const tx =
@@ -511,7 +515,6 @@ function closeDetailModal() {
   document.getElementById("admin-ist-detail-modal")?.classList.add("hidden");
 }
 
-/* Modal Rejè */
 function openRejectModal(txId, source) {
   rejectContext = { id: txId, source: source || "withdrawals" };
   const inp = document.getElementById("admin-ist-reject-reason");
@@ -557,14 +560,40 @@ async function confirmRejectRecord() {
   processingKey = id;
   renderAdminIstorik();
 
+  const path = `${source || "withdrawals"}/${id}`;
   try {
-    await update(ref(rtdb, `${source || "withdrawals"}/${id}`), {
-      status: "rejected",
-      statusLabel: "Rejeté",
-      rejectReason: reason,
-      rejectedAt: Date.now(),
-      rejectedBy: auth.currentUser?.uid || "admin"
-    });
+    const snap = await get(ref(rtdb, path));
+    const txData = snap.exists() ? snap.val() || {} : {};
+    const refundAmt = roundMoney(txData.amount);
+
+    if (
+      isWithdrawRecord({ ...txData, _source: source }) &&
+      normalizeStatus(txData.status) === "pending" &&
+      txData.balanceDeducted &&
+      txData.uid &&
+      refundAmt > 0 &&
+      !txData.balanceRefunded
+    ) {
+      const balRef = ref(rtdb, `users/${txData.uid}/balance`);
+      await runTransaction(balRef, (cur) => roundMoney(toNumber(cur) + refundAmt));
+      await update(ref(rtdb, path), {
+        status: "rejected",
+        statusLabel: "Rejeté",
+        rejectReason: reason,
+        balanceRefunded: true,
+        refundedAmount: refundAmt,
+        rejectedAt: Date.now(),
+        rejectedBy: auth.currentUser?.uid || "admin"
+      });
+    } else {
+      await update(ref(rtdb, path), {
+        status: "rejected",
+        statusLabel: "Rejeté",
+        rejectReason: reason,
+        rejectedAt: Date.now(),
+        rejectedBy: auth.currentUser?.uid || "admin"
+      });
+    }
   } catch (err) {
     console.error("Erè rejè tranzaksyon:", err);
     alert("Pa t kapab rejte tranzaksyon an: " + err.message);
