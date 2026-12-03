@@ -1,0 +1,328 @@
+/* =====================================================
+   ÉCHANJ PLUS ADMIN — SEKSYON RETRÈ (#sec-retre)
+   Navy Blue / Neon Green Fintech
+===================================================== */
+
+#admin-retre-box {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* =====================================================
+   KAT ESTATISTIK RETRÈ
+===================================================== */
+
+.admin-retre-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-retre-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  background: rgba(7, 23, 46, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 14px;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-retre-stats strong {
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+#admin-retre-count-users {
+  color: #38bdf8;
+}
+
+#admin-retre-count-pending {
+  color: #fbbf24;
+}
+
+#admin-retre-pending-total {
+  color: #00e676;
+}
+
+/* =====================================================
+   BA RECHÈCH AK FILTÈ KLAS RETRÈ
+===================================================== */
+
+.admin-retre-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+#admin-retre-search {
+  flex: 1;
+  min-width: 200px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: #071426;
+  color: #ffffff;
+  border: 1px solid #2a4059;
+  outline: none;
+  font-size: 13px;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#admin-retre-search::placeholder {
+  color: #64748b;
+}
+
+#admin-retre-search:focus {
+  border-color: #00e676;
+  box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.1);
+}
+
+.admin-retre-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.admin-retre-filters button[data-retre-filter] {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(18, 36, 58, 0.9);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-retre-filters button[data-retre-filter]:hover {
+  border-color: rgba(0, 230, 118, 0.45);
+  color: #ffffff;
+}
+
+.admin-retre-filters button[data-retre-filter].active {
+  background: linear-gradient(135deg, #00e676, #00c462);
+  color: #031d38;
+  border-color: #00e676;
+  font-weight: 800;
+}
+
+/* =====================================================
+   VI 1: LIS ITILIZATÈ KI GEN DEMANN RETRÈ
+===================================================== */
+
+.admin-retre-users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* =====================================================
+   VI 2: PAJ DEMANN RETRÈ MOUN LAN NÈT
+===================================================== */
+
+.admin-retre-user-detail.hidden {
+  display: none;
+}
+
+.admin-retre-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.btn-retre-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #1a2b40;
+  color: #e2e8f0;
+  border: 1px solid #34465d;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.btn-retre-back:hover {
+  background: #263b54;
+  border-color: #00e676;
+  color: #ffffff;
+}
+
+.admin-retre-selected-user-banner {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: rgba(7, 23, 46, 0.88);
+  border: 1px solid rgba(0, 230, 118, 0.28);
+  border-radius: 12px;
+}
+
+.admin-retre-selected-user-banner strong {
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+/* =====================================================
+   LIS DEMANN RETRÈ
+===================================================== */
+
+.admin-retre-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* =====================================================
+   MODAL REZON REJÈ RETRÈ (#admin-reject-retre-modal)
+===================================================== */
+
+.admin-retre-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 8, 20, 0.84);
+  backdrop-filter: blur(6px);
+}
+
+.admin-retre-modal.hidden {
+  display: none !important;
+}
+
+.admin-retre-modal-box {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 24px 20px;
+  background: linear-gradient(145deg, #12243a, #091526);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+  box-sizing: border-box;
+}
+
+.admin-retre-modal-box h3 {
+  margin: 0 32px 8px 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.admin-retre-modal-desc {
+  margin: 0 0 16px;
+  color: #94a3b8;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.admin-retre-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.admin-retre-field label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+#admin-reject-retre-reason-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 13px;
+  border-radius: 11px;
+  background: #071426;
+  color: #ffffff;
+  border: 1px solid #2a4059;
+  outline: none;
+  font-size: 13.5px;
+  box-sizing: border-box;
+}
+
+#admin-reject-retre-reason-input:focus {
+  border-color: #f87171;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.14);
+}
+
+.admin-retre-modal-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.admin-retre-modal-actions button {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-retre-cancel {
+  background: #1a2b40;
+  color: #cbd5e1;
+  border: 1px solid #34465d;
+}
+
+.btn-retre-confirm-reject {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.admin-retre-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #1b2b40;
+  color: #cbd5e1;
+  border: 1px solid #30445c;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 640px) {
+  .admin-retre-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-retre-selected-user-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
