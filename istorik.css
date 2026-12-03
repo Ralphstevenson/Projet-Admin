@@ -1,0 +1,369 @@
+/* ============================================================
+   ISTORIK ADMIN — ÉCHANJ PLUS
+   ============================================================ */
+
+#sec-istorik .admin-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+#sec-istorik .admin-section-header h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#sec-istorik #btn-export-istorik-admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: none;
+  background: #00e676;
+  color: #06131c;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+#sec-istorik #btn-export-istorik-admin:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+/* 4 Kat Rezime */
+#sec-istorik .admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+#sec-istorik .admin-stat-card {
+  background: rgba(15, 29, 43, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#sec-istorik .stat-label {
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+#sec-istorik .stat-value {
+  font-size: 19px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+#sec-istorik .stat-green,
+#sec-istorik .highlight-green {
+  color: #00e676;
+}
+
+#sec-istorik .stat-amber {
+  color: #f59e0b;
+}
+
+#sec-istorik .stat-red {
+  color: #ef4444;
+}
+
+/* Onglet Klasifikasyon */
+#sec-istorik .admin-ist-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+#sec-istorik .admin-ist-tab {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 29, 43, 0.85);
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+#sec-istorik .admin-ist-tab:hover {
+  border-color: rgba(0, 230, 118, 0.45);
+  color: #ffffff;
+}
+
+#sec-istorik .admin-ist-tab.active {
+  background: #00e676;
+  color: #06131c;
+  border-color: #00e676;
+  font-weight: 700;
+}
+
+/* Filtè Rechèch, Dat, Estati ak Reyinisyalize */
+#sec-istorik .admin-ist-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+#sec-istorik .admin-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+#sec-istorik .admin-search-box i {
+  position: absolute;
+  left: 14px;
+  color: #64748b;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+#sec-istorik #admin-ist-search {
+  width: 100%;
+  padding: 11px 14px 11px 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #091521;
+  color: #f8fafc;
+  font-size: 14px;
+  outline: none;
+}
+
+#sec-istorik #admin-ist-search:focus,
+#sec-istorik .admin-filter-input:focus,
+#sec-istorik .admin-filter-select:focus {
+  border-color: #00e676;
+}
+
+#sec-istorik .admin-filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+}
+
+#sec-istorik .admin-filter-input,
+#sec-istorik .admin-filter-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #091521;
+  color: #f8fafc;
+  font-size: 13px;
+  outline: none;
+}
+
+/* Lis Tranzaksyon Yo */
+#sec-istorik .admin-ist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#sec-istorik .admin-tx-card {
+  background: rgba(15, 29, 43, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-left: 4px solid #64748b;
+  border-radius: 12px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#sec-istorik .admin-tx-card.status-pending {
+  border-left-color: #f59e0b;
+}
+
+#sec-istorik .admin-tx-card.status-approved {
+  border-left-color: #00e676;
+}
+
+#sec-istorik .admin-tx-card.status-rejected {
+  border-left-color: #ef4444;
+}
+
+#sec-istorik .admin-tx-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#sec-istorik .admin-tx-id {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+#sec-istorik .admin-tx-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px 14px;
+  font-size: 13px;
+  color: #cbd5e1;
+  padding: 8px 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+#sec-istorik .admin-tx-body code {
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: #e2e8f0;
+  word-break: break-all;
+}
+
+#sec-istorik .reject-note {
+  grid-column: 1 / -1;
+  color: #fca5a5;
+}
+
+#sec-istorik .admin-tx-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#sec-istorik .btn-approve-minit,
+#sec-istorik .btn-reject-minit,
+#sec-istorik .btn-delete-minit {
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#sec-istorik .btn-approve-minit {
+  background: #00e676;
+  color: #06131c;
+}
+
+#sec-istorik .btn-reject-minit {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+#sec-istorik .btn-delete-minit {
+  background: rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+#sec-istorik .admin-empty-state {
+  text-align: center;
+  padding: 26px 16px;
+  color: #94a3b8;
+  background: rgba(15, 29, 43, 0.65);
+  border: 1px dashed rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+/* Modal Detay & Rezon Rejè */
+#sec-istorik .admin-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 8, 15, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 950;
+}
+
+#sec-istorik .admin-modal.hidden {
+  display: none;
+}
+
+#sec-istorik .admin-modal-card {
+  width: 100%;
+  max-width: 500px;
+  background: #0e1c2a;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+#sec-istorik .admin-modal-header,
+#sec-istorik .admin-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+#sec-istorik .admin-modal-footer {
+  border-bottom: none;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+#sec-istorik .admin-modal-body {
+  padding: 18px;
+}
+
+#sec-istorik .admin-field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+#sec-istorik .admin-modal-close {
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  #sec-istorik .admin-filter-row {
+    grid-template-columns: 1fr;
+  }
+
+  #sec-istorik .admin-tx-actions {
+    justify-content: stretch;
+  }
+
+  #sec-istorik .admin-tx-actions button {
+    flex: 1;
+    justify-content: center;
+  }
+}
