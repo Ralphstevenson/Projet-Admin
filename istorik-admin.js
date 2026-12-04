@@ -219,16 +219,43 @@ function isUsdtRecord(tx) {
   return false;
 }
 
+function getUsdtRawDirectionText(tx) {
+  return `${tx?.subType || ""} ${tx?.direction || ""} ${tx?.mode || ""} ${tx?.type || ""} ${tx?.method || ""}`
+    .toLowerCase()
+    .trim();
+}
+
+function isSellUsdtRecord(tx) {
+  const raw = getUsdtRawDirectionText(tx);
+  if (raw.includes("vann") || raw.includes("sell")) return true;
+  if (raw.includes("achte") || raw.includes("buy")) return false;
+  return false;
+}
+
 function isBuyUsdtRecord(tx) {
-  const raw = `${tx?.subType || ""} ${tx?.direction || ""} ${tx?.mode || ""} ${tx?.type || ""} ${tx?.method || ""}`.toLowerCase();
-  return raw.includes("buy") || raw.includes("achte");
+  const raw = getUsdtRawDirectionText(tx);
+  if (raw.includes("achte") || raw.includes("buy")) return true;
+  if (raw.includes("vann") || raw.includes("sell")) return false;
+  return false;
 }
 
 function getUsdtDirectionLabel(tx) {
-  const raw = `${tx?.subType || ""} ${tx?.direction || ""} ${tx?.mode || ""} ${tx?.type || ""} ${tx?.method || ""}`.toLowerCase();
-  if (raw.includes("buy") || raw.includes("achte")) return "Achte USDT";
-  if (raw.includes("sell") || raw.includes("vann")) return "Vann USDT bay sistèm";
+  if (isSellUsdtRecord(tx)) return "Vann USDT bay sistèm";
+  if (isBuyUsdtRecord(tx)) return "Achte USDT";
   return "Operasyon USDT";
+}
+
+function getUsdtTokenAmount(tx) {
+  if (tx?.netUsdt !== undefined && tx?.netUsdt !== null && !Number.isNaN(Number(tx.netUsdt))) {
+    return toNumber(tx.netUsdt);
+  }
+  if (tx?.amountUsdt !== undefined && tx?.amountUsdt !== null && !Number.isNaN(Number(tx.amountUsdt))) {
+    return toNumber(tx.amountUsdt);
+  }
+  if (tx?.usdtAmount !== undefined && tx?.usdtAmount !== null && !Number.isNaN(Number(tx.usdtAmount))) {
+    return toNumber(tx.usdtAmount);
+  }
+  return 0;
 }
 
 function getClientReceivingWallet(tx) {
@@ -330,11 +357,7 @@ function renderUsdtSpecificFields(tx) {
 }
 
 function getUsdtCreditHtgAmount(txData) {
-  if (!txData) return 0;
-  const raw = `${txData.subType || ""} ${txData.direction || ""} ${txData.mode || ""} ${txData.type || ""} ${txData.method || ""}`.toLowerCase();
-  if (raw.includes("buy") || raw.includes("achte")) {
-    return 0;
-  }
+  if (!txData || !isSellUsdtRecord(txData)) return 0;
   if (txData.netHtg !== undefined && txData.netHtg !== null && !Number.isNaN(Number(txData.netHtg))) {
     return roundMoney(txData.netHtg);
   }
@@ -342,6 +365,64 @@ function getUsdtCreditHtgAmount(txData) {
     return roundMoney(txData.totalHtg);
   }
   return roundMoney(txData.amount);
+}
+
+function buildUsdtSummary(records) {
+  const approvedUsdt = records.filter(
+    (tx) => isUsdtRecord(tx) && normalizeStatus(tx.status) === "approved"
+  );
+
+  let soldUsdtTotal = 0;
+  let soldHtgTotal = 0;
+  const soldClientUids = new Set();
+
+  let boughtUsdtTotal = 0;
+  let boughtHtgTotal = 0;
+  const boughtClientUids = new Set();
+
+  for (const tx of approvedUsdt) {
+    const usdtAmt = getUsdtTokenAmount(tx);
+    const htgAmt = getRecordHtgValue(tx);
+    const uid = tx.uid || "unknown";
+
+    if (isSellUsdtRecord(tx)) {
+      soldUsdtTotal = roundMoney(soldUsdtTotal + usdtAmt);
+      soldHtgTotal = roundMoney(soldHtgTotal + htgAmt);
+      soldClientUids.add(uid);
+    } else if (isBuyUsdtRecord(tx)) {
+      boughtUsdtTotal = roundMoney(boughtUsdtTotal + usdtAmt);
+      boughtHtgTotal = roundMoney(boughtHtgTotal + htgAmt);
+      boughtClientUids.add(uid);
+    }
+  }
+
+  return {
+    soldUsdtTotal,
+    soldHtgTotal,
+    soldClientsCount: soldClientUids.size,
+    boughtUsdtTotal,
+    boughtHtgTotal,
+    boughtClientsCount: boughtClientUids.size
+  };
+}
+
+function renderUsdtSummaryBanner(records) {
+  const s = buildUsdtSummary(records);
+  return `
+    <div class="ist-usdt-summary">
+      <div class="ist-usdt-sum-card sell">
+        <span class="ist-usdt-sum-title">USDT Vann Bay Sistèm (Apwouve)</span>
+        <strong class="ist-usdt-sum-main">${s.soldUsdtTotal.toFixed(4)} USDT</strong>
+        <span class="ist-usdt-sum-sub">Pou kòb: <strong>${formatHtg(s.soldHtgTotal)}</strong> • ${s.soldClientsCount} kliyan</span>
+      </div>
+
+      <div class="ist-usdt-sum-card buy">
+        <span class="ist-usdt-sum-title">USDT Achte Pa Kliyan (Apwouve)</span>
+        <strong class="ist-usdt-sum-main">${s.boughtUsdtTotal.toFixed(4)} USDT</strong>
+        <span class="ist-usdt-sum-sub">Pou kòb: <strong>${formatHtg(s.boughtHtgTotal)}</strong> • ${s.boughtClientsCount} moun ki achte</span>
+      </div>
+    </div>
+  `;
 }
 
 function isWithdrawRecord(tx) {
@@ -541,7 +622,7 @@ function updateStats(records, clientsCount) {
   setTxt("admin-ist-approved-htg", formatHtg(approvedHtg));
 }
 
-function renderClientsListView(clientsList) {
+function renderClientsListView(clientsList, allRecords = []) {
   const clientsView = document.getElementById("admin-ist-clients-view");
   const detailView = document.getElementById("admin-ist-client-detail-view");
   if (!clientsView || !detailView) return;
@@ -549,45 +630,49 @@ function renderClientsListView(clientsList) {
   clientsView.classList.remove("hidden");
   detailView.classList.add("hidden");
 
+  const summaryHtml = renderUsdtSummaryBanner(allRecords);
+
   if (!clientsList.length) {
     if (lastDbErrorMsg) {
-      clientsView.innerHTML = `<div class="ist-empty-box" style="color:#fca5a5;">${lastDbErrorMsg}</div>`;
+      clientsView.innerHTML = `${summaryHtml}<div class="ist-empty-box" style="color:#fca5a5;">${lastDbErrorMsg}</div>`;
       return;
     }
     if (!rtdb && !hasReceivedAnySnapshot) {
-      clientsView.innerHTML = `<div class="ist-empty-box">N ap konekte ak baz done Firebase la... Tcheke si w konekte ak kont admin lan.</div>`;
+      clientsView.innerHTML = `${summaryHtml}<div class="ist-empty-box">N ap konekte ak baz done Firebase la... Tcheke si w konekte ak kont admin lan.</div>`;
       return;
     }
-    clientsView.innerHTML = `<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo oswa baz done a poko gen tranzaksyon.</div>`;
+    clientsView.innerHTML = `${summaryHtml}<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo oswa baz done a poko gen tranzaksyon.</div>`;
     return;
   }
 
-  clientsView.innerHTML = clientsList
-    .map(
-      (c) => `
-        <button type="button" class="ist-client-card ${c.pendingCount > 0 ? "has-pending" : ""}" data-open-ist-client="${c.uid}">
-          <div>
-            <div class="ist-client-title">
-              <i class="fas fa-user"></i>
-              <span>${c.name}</span>
+  clientsView.innerHTML =
+    summaryHtml +
+    clientsList
+      .map(
+        (c) => `
+          <button type="button" class="ist-client-card ${c.pendingCount > 0 ? "has-pending" : ""}" data-open-ist-client="${c.uid}">
+            <div>
+              <div class="ist-client-title">
+                <i class="fas fa-user"></i>
+                <span>${c.name}</span>
+              </div>
+              <div class="ist-client-meta">${c.subInfo || c.uid}</div>
+              <div class="ist-client-pills">
+                <span class="ist-pill">Tranzaksyon: ${c.totalCount}</span>
+                <span class="ist-pill pending">An atant: ${c.pendingCount}</span>
+                <span class="ist-pill approved">Apwouve: ${c.approvedCount}</span>
+                <span class="ist-pill rejected">Rejte: ${c.rejectedCount}</span>
+              </div>
             </div>
-            <div class="ist-client-meta">${c.subInfo || c.uid}</div>
-            <div class="ist-client-pills">
-              <span class="ist-pill">Tranzaksyon: ${c.totalCount}</span>
-              <span class="ist-pill pending">An atant: ${c.pendingCount}</span>
-              <span class="ist-pill approved">Apwouve: ${c.approvedCount}</span>
-              <span class="ist-pill rejected">Rejte: ${c.rejectedCount}</span>
-            </div>
-          </div>
 
-          <div class="ist-client-right">
-            <span class="ist-client-volume">${formatHtg(c.totalVolume)}</span>
-            <span class="ist-client-open">Wè tout sa l fè <i class="fas fa-chevron-right"></i></span>
-          </div>
-        </button>
-      `
-    )
-    .join("");
+            <div class="ist-client-right">
+              <span class="ist-client-volume">${formatHtg(c.totalVolume)}</span>
+              <span class="ist-client-open">Wè tout sa l fè <i class="fas fa-chevron-right"></i></span>
+            </div>
+          </button>
+        `
+      )
+      .join("");
 }
 
 function renderClientDetailView(allRecords) {
@@ -617,95 +702,99 @@ function renderClientDetailView(allRecords) {
     `;
   }
 
+  const clientSummaryHtml = activeTab === "usdt" ? renderUsdtSummaryBanner(clientAllTx) : "";
+
   if (!clientFilteredTx.length) {
-    listEl.innerHTML = `<div class="ist-empty-box">Pa gen tranzaksyon pou onglet oswa filtè sa a pou kliyan sa a.</div>`;
+    listEl.innerHTML = `${clientSummaryHtml}<div class="ist-empty-box">Pa gen tranzaksyon pou onglet oswa filtè sa a pou kliyan sa a.</div>`;
     return;
   }
 
-  listEl.innerHTML = clientFilteredTx
-    .map((tx) => {
-      const badge = getStatusBadge(tx.status);
-      const isPending = badge.key === "pending";
-      const isApproved = badge.key === "approved";
-      const busy = processingKey === tx.id;
-      const clientName = getClientName(tx.uid, tx.receiver, tx.phone);
-      const usdtTx = isUsdtRecord(tx);
-      const methodLabel = usdtTx
-        ? `USDT (${tx.network || "BEP20"}) • ${getUsdtDirectionLabel(tx)}`
-        : tx.method || tx.rezo || tx.type || "Tranzaksyon";
-      const contactInfo = tx.phone || tx.userPhone || tx.target || tx.txHash || "--";
-      const htgVal = getRecordHtgValue(tx);
-      const extraInfo =
-        tx.netAmount !== undefined
-          ? ` • Nèt: <strong>${formatHtg(tx.netAmount)}</strong>`
-          : usdtTx
-            ? ` • <strong>${toNumber(tx.netUsdt || tx.amountUsdt).toFixed(4)} USDT</strong>`
-            : "";
+  listEl.innerHTML =
+    clientSummaryHtml +
+    clientFilteredTx
+      .map((tx) => {
+        const badge = getStatusBadge(tx.status);
+        const isPending = badge.key === "pending";
+        const isApproved = badge.key === "approved";
+        const busy = processingKey === tx.id;
+        const clientName = getClientName(tx.uid, tx.receiver, tx.phone);
+        const usdtTx = isUsdtRecord(tx);
+        const methodLabel = usdtTx
+          ? `USDT (${tx.network || "BEP20"}) • ${getUsdtDirectionLabel(tx)}`
+          : tx.method || tx.rezo || tx.type || "Tranzaksyon";
+        const contactInfo = tx.phone || tx.userPhone || tx.target || tx.txHash || "--";
+        const htgVal = getRecordHtgValue(tx);
+        const extraInfo =
+          tx.netAmount !== undefined
+            ? ` • Nèt: <strong>${formatHtg(tx.netAmount)}</strong>`
+            : usdtTx
+              ? ` • <strong>${getUsdtTokenAmount(tx).toFixed(4)} USDT</strong>`
+              : "";
 
-      const needsManualUsdtCredit =
-        usdtTx &&
-        isApproved &&
-        !tx.balanceCredited &&
-        getUsdtCreditHtgAmount(tx) > 0;
+        const needsManualUsdtCredit =
+          usdtTx &&
+          isApproved &&
+          !tx.balanceCredited &&
+          getUsdtCreditHtgAmount(tx) > 0;
 
-      const creditBadgeText = tx.balanceCredited
-        ? ` • <span style="color:#34d399;">Kredite (${formatHtg(tx.creditedAmount || htgVal)})</span>`
-        : "";
+        const creditBadgeText = tx.balanceCredited
+          ? ` • <span style="color:#34d399;">Kredite (${formatHtg(tx.creditedAmount || htgVal)})</span>`
+          : "";
 
-      return `
-        <div class="ist-tx-card status-${badge.key}" data-tx-id="${tx.id}">
-          <div class="ist-tx-head">
-            <div>
-              <strong>${methodLabel}</strong> • <span>${formatDateTime(tx.createdAt)}</span>
-              <div class="ist-tx-sub">ID: <code>${tx.id}</code> • Kliyan: <strong>${clientName}</strong>${creditBadgeText}</div>
+        return `
+          <div class="ist-tx-card status-${badge.key}" data-tx-id="${tx.id}">
+            <div class="ist-tx-head">
+              <div>
+                <strong>${methodLabel}</strong> • <span>${formatDateTime(tx.createdAt)}</span>
+                <div class="ist-tx-sub">ID: <code>${tx.id}</code> • Kliyan: <strong>${clientName}</strong>${creditBadgeText}</div>
+              </div>
+              <span class="ist-badge" style="background:${badge.color};">${badge.label}</span>
             </div>
-            <span class="ist-badge" style="background:${badge.color};">${badge.label}</span>
-          </div>
 
-          <div class="ist-tx-grid">
-            <div><span>Montan:</span> <strong class="is-green">${formatHtg(htgVal)}</strong>${extraInfo}</div>
-            <div><span>Kont / Ref:</span> <strong>${contactInfo}</strong></div>
-            <div><span>Titulè:</span> <strong>${tx.receiver || "--"}</strong></div>
-            <div><span>UID:</span> <code>${tx.uid || "--"}</code></div>
-            ${tx.ussdSent ? `<div><span>USSD:</span> <code>${tx.ussdSent}</code></div>` : ""}
-            ${tx.rejectReason ? `<div class="ist-reject-line"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
-          </div>
+            <div class="ist-tx-grid">
+              <div><span>Montan:</span> <strong class="is-green">${formatHtg(htgVal)}</strong>${extraInfo}</div>
+              <div><span>Kont / Ref:</span> <strong>${contactInfo}</strong></div>
+              <div><span>Titulè:</span> <strong>${tx.receiver || "--"}</strong></div>
+              <div><span>UID:</span> <code>${tx.uid || "--"}</code></div>
+              ${tx.ussdSent ? `<div><span>USSD:</span> <code>${tx.ussdSent}</code></div>` : ""}
+              ${tx.rejectReason ? `<div class="ist-reject-line"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
+            </div>
 
-          ${renderUsdtSpecificFields(tx)}
+            ${renderUsdtSpecificFields(tx)}
 
-          <div class="ist-tx-actions">
-            <button type="button" class="btn-ist-detail" data-ist-action="detail" data-id="${tx.id}" data-source="${tx._source}">
-              <i class="fas fa-eye"></i> Detay
-            </button>
-            ${
-              isPending
-                ? `
-                  <button type="button" class="btn-ist-approve" data-ist-action="approve" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
-                    ${busy ? "N ap trete..." : "Apwouve"}
-                  </button>
-                  <button type="button" class="btn-ist-reject" data-ist-action="reject" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
-                    Rejte
-                  </button>
-                `
-                : ""
-            }
-            ${
-              needsManualUsdtCredit
-                ? `
-                  <button type="button" class="btn-ist-approve" data-ist-action="credit-usdt" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
-                    ${busy ? "N ap kredite..." : `Kredite ${formatHtg(getUsdtCreditHtgAmount(tx))}`}
-                  </button>
-                `
-                : ""
-            }
-            <button type="button" class="btn-ist-delete" data-ist-action="delete" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
-              Efase
-            </button>
+            <div class="ist-tx-actions">
+              <button type="button" class="btn-ist-detail" data-ist-action="detail" data-id="${tx.id}" data-source="${tx._source}">
+                <i class="fas fa-eye"></i> Detay
+              </button>
+              ${
+                isPending
+                  ? `
+                    <button type="button" class="btn-ist-approve" data-ist-action="approve" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
+                      ${busy ? "N ap trete..." : "Apwouve"}
+                    </button>
+                    <button type="button" class="btn-ist-reject" data-ist-action="reject" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
+                      Rejte
+                    </button>
+                  `
+                  : ""
+              }
+              ${
+                needsManualUsdtCredit
+                  ? `
+                    <button type="button" class="btn-ist-approve" data-ist-action="credit-usdt" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
+                      ${busy ? "N ap kredite..." : `Kredite ${formatHtg(getUsdtCreditHtgAmount(tx))}`}
+                    </button>
+                  `
+                  : ""
+              }
+              <button type="button" class="btn-ist-delete" data-ist-action="delete" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
+                Efase
+              </button>
+            </div>
           </div>
-        </div>
-      `;
-    })
-    .join("");
+        `;
+      })
+      .join("");
 }
 
 function renderAdminIstorik() {
@@ -729,7 +818,7 @@ function renderAdminIstorik() {
     if (selectedClientUid) {
       renderClientDetailView(combined);
     } else {
-      renderClientsListView(clientsList);
+      renderClientsListView(clientsList, combined);
     }
   } catch (err) {
     console.warn("Randi istorik admin:", err);
@@ -795,7 +884,7 @@ function openDetailModal(txId, source) {
       }
       ${
         usdtTx
-          ? `<div class="ist-detail-row"><span>Montan USDT Nèt</span><strong>${toNumber(tx.netUsdt || tx.amountUsdt).toFixed(6)} USDT (${tx.network || "BEP20"})</strong></div>`
+          ? `<div class="ist-detail-row"><span>Montan USDT Nèt</span><strong>${getUsdtTokenAmount(tx).toFixed(6)} USDT (${tx.network || "BEP20"})</strong></div>`
           : ""
       }
       ${
