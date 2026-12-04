@@ -225,23 +225,33 @@ function getUsdtRawDirectionText(tx) {
     .trim();
 }
 
-function isSellUsdtRecord(tx) {
+// Nan depo.js: subType === "achte" vle di kliyan ap vann USDT bay sistèm nan (li voye TXID).
+// subType === "vann" vle di kliyan ap achte USDT nan sistèm nan (li voye ID peman MonCash/NatCash + adrès wallet resepsyon).
+function isClientSellingUsdtToSystem(tx) {
+  if (tx?.txHash && !tx?.mobileMoneyTxId) return true;
+  if (tx?.creditTarget === "echanj_plus_balance") return true;
+  const sub = String(tx?.subType || "").toLowerCase().trim();
+  if (sub === "achte") return true;
+  if (sub === "vann") return false;
   const raw = getUsdtRawDirectionText(tx);
-  if (raw.includes("vann") || raw.includes("sell")) return true;
-  if (raw.includes("achte") || raw.includes("buy")) return false;
+  if (raw.includes("sell") || raw.includes("vann")) return true;
   return false;
 }
 
-function isBuyUsdtRecord(tx) {
+function isClientBuyingUsdtFromSystem(tx) {
+  if (tx?.mobileMoneyTxId || tx?.receivingWalletAddress) return true;
+  if (tx?.creditTarget === "external_wallet") return true;
+  const sub = String(tx?.subType || "").toLowerCase().trim();
+  if (sub === "vann") return true;
+  if (sub === "achte") return false;
   const raw = getUsdtRawDirectionText(tx);
-  if (raw.includes("achte") || raw.includes("buy")) return true;
-  if (raw.includes("vann") || raw.includes("sell")) return false;
+  if (raw.includes("buy") || raw.includes("achte")) return true;
   return false;
 }
 
 function getUsdtDirectionLabel(tx) {
-  if (isSellUsdtRecord(tx)) return "Vann USDT bay sistèm";
-  if (isBuyUsdtRecord(tx)) return "Achte USDT";
+  if (isClientSellingUsdtToSystem(tx)) return "Vann USDT bay sistèm";
+  if (isClientBuyingUsdtFromSystem(tx)) return "Achte USDT nan sistèm";
   return "Operasyon USDT";
 }
 
@@ -264,7 +274,6 @@ function getClientReceivingWallet(tx) {
     tx?.walletAddress ||
     tx?.clientWallet ||
     tx?.address ||
-    tx?.target ||
     "--"
   );
 }
@@ -275,9 +284,6 @@ function getSystemWalletAddress(tx) {
     tx?.depositWalletAddress ||
     tx?.adminWalletAddress ||
     tx?.platformWallet ||
-    tx?.receivingWalletAddress ||
-    tx?.walletAddress ||
-    tx?.address ||
     "--"
   );
 }
@@ -298,66 +304,103 @@ function getUsdtChainTxHash(tx) {
   return tx?.txHash || tx?.hash || tx?.usdtTxId || "--";
 }
 
+// Priyorite verifikasyon pou admin:
+// - Lè kliyan vann bay sistèm nan: Hash TXID an premye + tout lòt enfòmasyon yo.
+// - Lè kliyan achte nan sistèm nan: ID tranzaksyon MonCash / NatCash an premye + adrès wallet resepsyon + tout lòt enfòmasyon yo.
 function renderUsdtSpecificFields(tx) {
   if (!isUsdtRecord(tx)) return "";
 
   const net = tx.network || "BEP20";
   const chainHash = getUsdtChainTxHash(tx);
+  const clientWallet = getClientReceivingWallet(tx);
+  const momoTxId = getMobileMoneyTxId(tx);
+  const sysWallet = getSystemWalletAddress(tx);
+  const grossUsdt = toNumber(tx.amountUsdt || tx.usdtAmount || 0).toFixed(2);
+  const netUsdt = getUsdtTokenAmount(tx).toFixed(6);
+  const feeUsdt = tx.feeUsdt !== undefined ? toNumber(tx.feeUsdt).toFixed(6) : null;
+  const rateHtg = tx.rateHtg !== undefined ? toNumber(tx.rateHtg).toFixed(2) : null;
+  const totalHtg = formatHtg(getRecordHtgValue(tx));
 
-  if (isBuyUsdtRecord(tx)) {
-    const clientWallet = getClientReceivingWallet(tx);
-    const momoTxId = getMobileMoneyTxId(tx);
+  if (isClientSellingUsdtToSystem(tx)) {
     return `
       <div class="ist-usdt-box">
-        <div class="ist-usdt-row">
+        <div class="ist-usdt-row is-priority">
           <div>
-            <span>Adrès Resepsyon Kliyan (${net}):</span>
-            <code class="ist-copy-val">${clientWallet}</code>
+            <strong>⭐ PRIYORITE VERIFIKASYON — Hash Tranzaksyon (TXID):</strong>
+            <code class="ist-copy-val">${chainHash}</code>
           </div>
-          ${renderCopyBtn("Adrès Resepsyon Kliyan", clientWallet)}
+          ${renderCopyBtn("Hash TXID", chainHash)}
         </div>
         <div class="ist-usdt-row">
           <div>
-            <span>ID Tranzaksyon MonCash / NatCash:</span>
-            <code class="ist-copy-val">${momoTxId}</code>
+            <span>Rezo:</span> <strong>${net}</strong>
+            <span> • Kantite Voye:</span> <strong>${grossUsdt} USDT</strong>
+            <span> • Nèt:</span> <strong>${netUsdt} USDT</strong>
+            ${feeUsdt !== null ? `<span> • Frè:</span> <strong>${feeUsdt} USDT</strong>` : ""}
           </div>
-          ${renderCopyBtn("ID MonCash / NatCash", momoTxId)}
         </div>
-        ${
-          chainHash !== "--"
-            ? `<div class="ist-usdt-row">
-                <div><span>TXID / Hash:</span> <code class="ist-copy-val">${chainHash}</code></div>
-                ${renderCopyBtn("TXID / Hash", chainHash)}
-              </div>`
-            : ""
-        }
+        <div class="ist-usdt-row">
+          <div>
+            <span>Montan HTG Kliyan Resevwa:</span> <strong class="is-green">${totalHtg}</strong>
+            ${rateHtg !== null ? `<span> (To: ${rateHtg} HTG)</span>` : ""}
+          </div>
+        </div>
+        <div class="ist-usdt-row">
+          <div>
+            <span>Adrès Sistèm Kliyan Voye Sou Li (${net}):</span>
+            <code class="ist-copy-val">${sysWallet}</code>
+          </div>
+          ${renderCopyBtn("Adrès Sistèm nan", sysWallet)}
+        </div>
       </div>
     `;
   }
 
-  const sysWallet = getSystemWalletAddress(tx);
   return `
     <div class="ist-usdt-box">
-      <div class="ist-usdt-row">
+      <div class="ist-usdt-row is-priority">
         <div>
-          <span>Adrès Sistèm nan (${net}):</span>
-          <code class="ist-copy-val">${sysWallet}</code>
+          <strong>⭐ PRIYORITE VERIFIKASYON — ID Peman MonCash / NatCash:</strong>
+          <code class="ist-copy-val">${momoTxId}</code>
         </div>
-        ${renderCopyBtn("Adrès Sistèm nan", sysWallet)}
+        ${renderCopyBtn("ID MonCash / NatCash", momoTxId)}
       </div>
       <div class="ist-usdt-row">
         <div>
-          <span>TXID / Hash Tranzaksyon:</span>
-          <code class="ist-copy-val">${chainHash}</code>
+          <span>Adrès Wallet Resepsyon Kliyan (${net}):</span>
+          <code class="ist-copy-val">${clientWallet}</code>
         </div>
-        ${renderCopyBtn("TXID / Hash", chainHash)}
+        ${renderCopyBtn("Adrès Resepsyon Kliyan", clientWallet)}
       </div>
+      <div class="ist-usdt-row">
+        <div>
+          <span>Rezo:</span> <strong>${net}</strong>
+          <span> • Kantite Achte:</span> <strong>${grossUsdt} USDT</strong>
+          <span> • USDT Nèt Pou Voye:</span> <strong class="is-green">${netUsdt} USDT</strong>
+          ${feeUsdt !== null ? `<span> • Frè:</span> <strong>${feeUsdt} USDT</strong>` : ""}
+        </div>
+        ${renderCopyBtn("USDT Nèt", netUsdt)}
+      </div>
+      <div class="ist-usdt-row">
+        <div>
+          <span>Montan HTG Kliyan Peye:</span> <strong>${totalHtg}</strong>
+          ${rateHtg !== null ? `<span> (To: ${rateHtg} HTG)</span>` : ""}
+        </div>
+      </div>
+      ${
+        chainHash !== "--"
+          ? `<div class="ist-usdt-row">
+              <div><span>TXID / Hash:</span> <code class="ist-copy-val">${chainHash}</code></div>
+              ${renderCopyBtn("TXID / Hash", chainHash)}
+            </div>`
+          : ""
+      }
     </div>
   `;
 }
 
 function getUsdtCreditHtgAmount(txData) {
-  if (!txData || !isSellUsdtRecord(txData)) return 0;
+  if (!txData || !isClientSellingUsdtToSystem(txData)) return 0;
   if (txData.netHtg !== undefined && txData.netHtg !== null && !Number.isNaN(Number(txData.netHtg))) {
     return roundMoney(txData.netHtg);
   }
@@ -385,11 +428,11 @@ function buildUsdtSummary(records) {
     const htgAmt = getRecordHtgValue(tx);
     const uid = tx.uid || "unknown";
 
-    if (isSellUsdtRecord(tx)) {
+    if (isClientSellingUsdtToSystem(tx)) {
       soldUsdtTotal = roundMoney(soldUsdtTotal + usdtAmt);
       soldHtgTotal = roundMoney(soldHtgTotal + htgAmt);
       soldClientUids.add(uid);
-    } else if (isBuyUsdtRecord(tx)) {
+    } else if (isClientBuyingUsdtFromSystem(tx)) {
       boughtUsdtTotal = roundMoney(boughtUsdtTotal + usdtAmt);
       boughtHtgTotal = roundMoney(boughtHtgTotal + htgAmt);
       boughtClientUids.add(uid);
@@ -751,6 +794,8 @@ function renderClientDetailView(allRecords) {
               <span class="ist-badge" style="background:${badge.color};">${badge.label}</span>
             </div>
 
+            ${renderUsdtSpecificFields(tx)}
+
             <div class="ist-tx-grid">
               <div><span>Montan:</span> <strong class="is-green">${formatHtg(htgVal)}</strong>${extraInfo}</div>
               <div><span>Kont / Ref:</span> <strong>${contactInfo}</strong></div>
@@ -759,8 +804,6 @@ function renderClientDetailView(allRecords) {
               ${tx.ussdSent ? `<div><span>USSD:</span> <code>${tx.ussdSent}</code></div>` : ""}
               ${tx.rejectReason ? `<div class="ist-reject-line"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
             </div>
-
-            ${renderUsdtSpecificFields(tx)}
 
             <div class="ist-tx-actions">
               <button type="button" class="btn-ist-detail" data-ist-action="detail" data-id="${tx.id}" data-source="${tx._source}">
@@ -868,9 +911,24 @@ function openDetailModal(txId, source) {
   const sysWallet = getSystemWalletAddress(tx);
   const momoTxId = getMobileMoneyTxId(tx);
   const chainHash = getUsdtChainTxHash(tx);
+  const sellToSystem = usdtTx && isClientSellingUsdtToSystem(tx);
+  const buyFromSystem = usdtTx && isClientBuyingUsdtFromSystem(tx);
 
   bodyEl.innerHTML = `
     <div class="ist-detail-rows">
+      ${
+        sellToSystem
+          ? `<div class="ist-detail-row"><span>⭐ TXID / Hash (Priyorite)</span><code class="ist-copy-val">${chainHash}</code> ${renderCopyBtn("Hash TXID", chainHash)}</div>`
+          : ""
+      }
+      ${
+        buyFromSystem
+          ? `
+            <div class="ist-detail-row"><span>⭐ ID MonCash / NatCash (Priyorite)</span><code class="ist-copy-val">${momoTxId}</code> ${renderCopyBtn("ID MonCash / NatCash", momoTxId)}</div>
+            <div class="ist-detail-row"><span>Adrès Resepsyon Kliyan</span><code class="ist-copy-val">${clientWallet}</code> ${renderCopyBtn("Adrès Resepsyon Kliyan", clientWallet)}</div>
+          `
+          : ""
+      }
       <div class="ist-detail-row"><span>ID Tranzaksyon</span><code>${tx.id}</code> ${renderCopyBtn("ID Tranzaksyon", tx.id)}</div>
       <div class="ist-detail-row"><span>Estati</span><strong style="color:${badge.color};">${badge.label}</strong></div>
       <div class="ist-detail-row"><span>Kliyan</span><strong>${clientName}</strong></div>
@@ -888,19 +946,13 @@ function openDetailModal(txId, source) {
           : ""
       }
       ${
-        usdtTx && isBuyUsdtRecord(tx)
-          ? `
-            <div class="ist-detail-row"><span>Adrès Resepsyon Kliyan</span><code class="ist-copy-val">${clientWallet}</code> ${renderCopyBtn("Adrès Resepsyon Kliyan", clientWallet)}</div>
-            <div class="ist-detail-row"><span>ID MonCash / NatCash</span><code class="ist-copy-val">${momoTxId}</code> ${renderCopyBtn("ID MonCash / NatCash", momoTxId)}</div>
-          `
+        sellToSystem
+          ? `<div class="ist-detail-row"><span>Adrès Sistèm nan</span><code class="ist-copy-val">${sysWallet}</code> ${renderCopyBtn("Adrès Sistèm nan", sysWallet)}</div>`
           : ""
       }
       ${
-        usdtTx && !isBuyUsdtRecord(tx)
-          ? `
-            <div class="ist-detail-row"><span>Adrès Sistèm nan</span><code class="ist-copy-val">${sysWallet}</code> ${renderCopyBtn("Adrès Sistèm nan", sysWallet)}</div>
-            <div class="ist-detail-row"><span>TXID / Hash</span><code class="ist-copy-val">${chainHash}</code> ${renderCopyBtn("TXID / Hash", chainHash)}</div>
-          `
+        buyFromSystem && chainHash !== "--"
+          ? `<div class="ist-detail-row"><span>TXID / Hash</span><code class="ist-copy-val">${chainHash}</code> ${renderCopyBtn("TXID / Hash", chainHash)}</div>`
           : ""
       }
       <div class="ist-detail-row"><span>Nimewo / Referans</span><strong>${tx.phone || tx.userPhone || tx.target || tx.txHash || "--"}</strong></div>
@@ -1118,7 +1170,7 @@ function exportFilteredReportCsv() {
       tx.uid || "",
       tx.method || tx.rezo || tx.type || "",
       getRecordHtgValue(tx).toFixed(2),
-      tx.phone || tx.userPhone || tx.target || tx.txHash || "",
+      tx.phone || tx.userPhone || tx.target || tx.txHash || tx.mobileMoneyTxId || "",
       tx.receiver || "",
       formatDateTime(tx.createdAt)
     ]
