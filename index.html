@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="./onoff.css">
     <link rel="stylesheet" href="./echanj.css">
     <link rel="stylesheet" href="./retre.css">
-    <link rel="stylesheet" href="./chat.css">
+    <link rel="stylesheet" href="./admin-chat.css">
 </head>
 <body>
 
@@ -512,95 +512,16 @@
                 </div>
             </section>
 
-            <!-- SEKSYON 5: CHAT -->
-
-<!-- SEKSYON 5: CHAT ASISTANS 24/7 & AJAN (9h30 - 4h30) -->
+            <!-- SEKSYON 5: CHAT ASISTANS 24/7 & AJAN (9h30 - 4h30) -->
             <section id="sec-chat" class="admin-section hidden" aria-label="Chat Asistans & Ajan">
                 <div class="dashboard-header">
                     <h2>Sant Asistans &amp; Chat Ajan</h2>
-                    <p>Sistèm asistans otomatik la aktif 24/24h, 7/7j • Ajan imen disponib 9h30 AM – 4h30 PM.</p>
+                    <p>Chak kliyan gen konvèsasyon pèsonèl li • Ajan imen disponib 9h30 AM – 4h30 PM.</p>
                 </div>
 
-                <div class="settings-container ep-chat-shell">
-                    <div class="ep-chat-topbar">
-                        <div class="ep-chat-status-group">
-                            <span id="ep-bot-badge" class="ep-status-pill bot-online">
-                                <i class="fas fa-robot"></i> Asistan 24/7 Aktif
-                            </span>
-                            <span id="ep-agent-badge" class="ep-status-pill">
-                                <i class="fas fa-headset"></i> N ap verifye lè ajan...
-                            </span>
-                        </div>
-                        <div class="ep-chat-actions-top">
-                            <button type="button" id="btn-ep-request-human" class="ep-btn-human">
-                                <i class="fas fa-user-headset"></i> Pale ak Ajan Imen
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="ep-chat-layout" class="ep-chat-layout">
-                        <!-- Lis konvèsasyon (vizib pou admin/ajan) -->
-                        <aside id="ep-chat-threads" class="ep-chat-threads hidden">
-                            <div class="ep-threads-head">
-                                <strong>Konvèsasyon Kliyan</strong>
-                            </div>
-                            <div id="ep-threads-list" class="ep-threads-list"></div>
-                        </aside>
-
-                        <!-- Fenèt chat prensipal -->
-                        <div class="ep-chat-main">
-                            <div id="ep-chat-thread-header" class="ep-thread-header">
-                                <div>
-                                    <strong id="ep-active-chat-title">Asistan Échanj Plus (24/7)</strong>
-                                    <div id="ep-active-chat-sub" class="ep-thread-sub">
-                                        Poze kesyon w oswa chwazi yon sijè rapid anba a.
-                                    </div>
-                                </div>
-                                <span id="ep-chat-mode-tag" class="ep-mode-tag">Asistan Otomatik</span>
-                            </div>
-
-                            <!-- Repons rapid pou bagay kliyan bezwen souvan -->
-                            <div id="ep-quick-topics" class="ep-quick-topics">
-                                <button type="button" class="ep-topic-chip" data-ep-topic="echanj_minit">Echanj Minit &amp; 16.5%</button>
-                                <button type="button" class="ep-topic-chip" data-ep-topic="retre">Retrè MonCash / NatCash</button>
-                                <button type="button" class="ep-topic-chip" data-ep-topic="usdt_vann">Vann USDT (TXID)</button>
-                                <button type="button" class="ep-topic-chip" data-ep-topic="usdt_achte">Achte USDT (ID Peman)</button>
-                                <button type="button" class="ep-topic-chip" data-ep-topic="pin_sekirite">PIN &amp; Koneksyon</button>
-                                <button type="button" class="ep-topic-chip" data-ep-topic="ore_sevis">Lè Sèvis 9h30–4h30</button>
-                            </div>
-
-                            <!-- Bwat mesaj yo -->
-                            <div id="ep-chat-messages" class="ep-chat-messages"></div>
-
-                            <!-- Bwat konfimasyon si kliyan rezoud pwoblèm nan oswa vle ajan imen -->
-                            <div id="ep-resolution-bar" class="ep-resolution-bar hidden">
-                                <span>Èske enfòmasyon sa a ede w rezoud pwoblèm nan?</span>
-                                <div class="ep-resolution-btns">
-                                    <button type="button" id="btn-ep-resolved-yes" class="ep-btn-ok">Wi, mwen rezoud li</button>
-                                    <button type="button" id="btn-ep-resolved-no" class="ep-btn-escalate">Non, mwen vle yon ajan</button>
-                                </div>
-                            </div>
-
-                            <!-- Fòm voye mesaj -->
-                            <form id="ep-chat-form" class="ep-chat-form">
-                                <input
-                                    type="text"
-                                    id="ep-chat-input"
-                                    class="ep-chat-input"
-                                    placeholder="Ekri mesaj ou la..."
-                                    autocomplete="off"
-                                    required
-                                >
-                                <button type="submit" id="btn-ep-send-msg" class="ep-btn-send">
-                                    <i class="fas fa-paper-plane"></i>
-                                    <span>Voye</span>
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
+                <div id="ep-admin-chat-mount"></div>
             </section>
-            
+
         </main>
 
         <nav class="bottom-nav">
@@ -632,6 +553,6 @@
     <script type="module" src="./onoff.js"></script>
     <script type="module" src="./echanj.js"></script>
     <script type="module" src="./retre.js"></script>
-    <script type="module" src="./chat.js"></script>
+    <script type="module" src="./admin-chat.js"></script>
 </body>
 </html>
