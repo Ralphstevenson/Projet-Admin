@@ -1,696 +1,890 @@
-/* ============================================================
-   ECHANJ PLUS - ADMIN ISTORIK STYLES (istorik-admin.css)
-   ============================================================ */
+/* ==========================================
+   ÉCHANJ PLUS — ADMIN ISTORIK
+   VERSION PRO 2026
+   ========================================== */
 
-.admin-ist-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+:root {
+    --ist-bg: #031421;
+    --ist-card: #082331;
+    --ist-card-2: #0b2d3b;
+    --ist-border: rgba(0, 230, 118, .16);
+    --ist-green: #00e676;
+    --ist-green-light: #34d399;
+    --ist-blue: #0ea5e9;
+    --ist-red: #ef4444;
+    --ist-orange: #f59e0b;
+    --ist-white: #ffffff;
+    --ist-muted: #91a8b5;
 }
 
-.admin-ist-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+/* BASE */
+
+#admin-istorik,
+.admin-istorik,
+#admin-ist-clients-view,
+#admin-ist-client-detail-view {
+    box-sizing: border-box;
+    width: 100%;
+    color: var(--ist-white);
+    font-family: Inter, Arial, sans-serif;
 }
 
-.admin-ist-topbar h3 {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 700;
+#admin-istorik *,
+#admin-ist-clients-view *,
+#admin-ist-client-detail-view * {
+    box-sizing: border-box;
 }
 
-.btn-ist-export {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
-  border: none;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #10b981, #059669);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+.hidden {
+    display: none !important;
 }
 
-.btn-ist-export:hover {
-  opacity: 0.94;
-  transform: translateY(-1px);
-}
+/* ==========================================
+   SUMMARY USDT
+   ========================================== */
 
-/* 4 Kat Rezime */
-.admin-ist-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-@media (min-width: 700px) {
-  .admin-ist-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.ist-stat-box {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.ist-stat-label {
-  font-size: 12px;
-  color: #9ca3af;
-}
-
-.ist-stat-num {
-  font-size: 16px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.is-amber {
-  color: #f59e0b !important;
-}
-
-.is-green {
-  color: #00e676 !important;
-}
-
-.is-red {
-  color: #ef4444 !important;
-}
-
-/* Rezime Estratejik USDT */
 .ist-usdt-summary {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-
-@media (min-width: 680px) {
-  .ist-usdt-summary {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+    gap: 15px;
+    margin-bottom: 22px;
 }
 
 .ist-usdt-sum-card {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+    position: relative;
+    overflow: hidden;
+    padding: 20px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #082d38, #061b2b);
+    border: 1px solid var(--ist-border);
+    box-shadow: 0 8px 25px rgba(0,0,0,.18);
+}
+
+.ist-usdt-sum-card::after {
+    content: "";
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    right: -35px;
+    top: -35px;
+    border-radius: 50%;
+    background: rgba(0,230,118,.07);
 }
 
 .ist-usdt-sum-card.sell {
-  border-left: 4px solid #00e676;
+    border-left: 4px solid var(--ist-green);
 }
 
 .ist-usdt-sum-card.buy {
-  border-left: 4px solid #38bdf8;
+    border-left: 4px solid var(--ist-blue);
 }
 
 .ist-usdt-sum-title {
-  font-size: 12px;
-  color: #9ca3af;
+    display: block;
+    color: var(--ist-muted);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 12px;
 }
 
 .ist-usdt-sum-main {
-  font-size: 16px;
-  font-weight: 700;
-  color: #ffffff;
+    display: block;
+    font-size: clamp(19px, 3vw, 27px);
+    font-weight: 800;
+    color: var(--ist-green);
+    margin-bottom: 10px;
+}
+
+.ist-usdt-sum-card.buy .ist-usdt-sum-main {
+    color: #38bdf8;
 }
 
 .ist-usdt-sum-sub {
-  font-size: 12px;
-  color: #d1d5db;
+    display: block;
+    color: #a8bdc9;
+    font-size: 12px;
+    line-height: 1.7;
 }
 
-/* Filtè Rechèch, Dat, Estati ak Reyinisyalize */
-.admin-ist-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ist-search-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.ist-search-wrap i {
-  position: absolute;
-  left: 13px;
-  color: #9ca3af;
-  font-size: 13px;
-  pointer-events: none;
-}
-
-.ist-input,
-.ist-select {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(15, 23, 42, 0.75);
-  color: #ffffff;
-  font-size: 13px;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.ist-search-wrap .ist-input {
-  padding-left: 36px;
-}
-
-.ist-input:focus,
-.ist-select:focus {
-  border-color: #3b82f6;
-}
-
-.ist-filter-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-
-@media (min-width: 640px) {
-  .ist-filter-grid {
-    grid-template-columns: 1fr 1fr auto;
-  }
-}
-
-.btn-ist-reset {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: #e5e7eb;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-ist-reset:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-/* Vi 1: Lis Kliyan Yo Pa Non */
-.ist-clients-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+/* ==========================================
+   LISTE CLIENTS
+   ========================================== */
 
 .ist-client-card {
-  width: 100%;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
-  color: #ffffff;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    padding: 19px;
+    margin-bottom: 12px;
+    text-align: left;
+    color: white;
+    background: linear-gradient(145deg, #092b39, #071d2c);
+    border: 1px solid var(--ist-border);
+    border-radius: 16px;
+    cursor: pointer;
+    transition: .25s ease;
 }
 
 .ist-client-card:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(59, 130, 246, 0.55);
-  transform: translateY(-1px);
+    transform: translateY(-3px);
+    border-color: var(--ist-green);
+    box-shadow: 0 8px 25px rgba(0,230,118,.09);
 }
 
 .ist-client-card.has-pending {
-  border-left: 4px solid #f59e0b;
+    border-left: 4px solid var(--ist-orange);
 }
 
 .ist-client-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 8px;
 }
 
 .ist-client-title i {
-  color: #60a5fa;
-  font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    color: var(--ist-green);
+    background: rgba(0,230,118,.10);
 }
 
 .ist-client-meta {
-  font-size: 12px;
-  color: #9ca3af;
-  margin-top: 3px;
-  word-break: break-word;
+    color: var(--ist-muted);
+    font-size: 11px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
 }
 
 .ist-client-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 13px;
 }
 
 .ist-pill {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #e5e7eb;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 30px;
+    background: rgba(255,255,255,.06);
+    color: #cbd5e1;
+    font-size: 10px;
+    font-weight: 700;
 }
 
 .ist-pill.pending {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
+    color: #fbbf24;
+    background: rgba(245,158,11,.12);
 }
 
 .ist-pill.approved {
-  background: rgba(0, 230, 118, 0.16);
-  color: #34d399;
+    color: var(--ist-green);
+    background: rgba(0,230,118,.11);
 }
 
 .ist-pill.rejected {
-  background: rgba(239, 68, 68, 0.18);
-  color: #f87171;
+    color: #f87171;
+    background: rgba(239,68,68,.12);
 }
 
 .ist-client-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
+    flex-shrink: 0;
 }
 
 .ist-client-volume {
-  font-size: 13px;
-  font-weight: 700;
-  color: #00e676;
+    color: var(--ist-green);
+    font-size: 15px;
+    font-weight: 800;
 }
 
 .ist-client-open {
-  font-size: 12px;
-  color: #93c5fd;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+    color: #8da9b8;
+    font-size: 11px;
 }
 
-/* Vi 2: Detay Kliyan ak Onglet */
-.ist-client-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* ==========================================
+   BOUTON RETOUR
+   ========================================== */
+
+#btn-back-to-ist-clients {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 17px;
+    margin-bottom: 17px;
+    color: var(--ist-green);
+    background: rgba(0,230,118,.08);
+    border: 1px solid var(--ist-border);
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
 }
 
-.ist-detail-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+#btn-back-to-ist-clients:hover {
+    background: rgba(0,230,118,.17);
 }
 
-.btn-ist-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 12px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+/* ==========================================
+   BANDEAU CLIENT SELECTIONNE
+   ========================================== */
+
+#admin-ist-selected-client-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 17px;
+    margin-bottom: 18px;
+    background: linear-gradient(120deg, #0b3542, #082335);
+    border: 1px solid var(--ist-border);
+    border-radius: 15px;
 }
 
-.btn-ist-back:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.ist-selected-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  flex: 1;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.ist-subtabs {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.ist-subtab {
-  padding: 7px 12px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
-  color: #d1d5db;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.ist-subtab.active {
-  background: #2563eb;
-  border-color: #3b82f6;
-  color: #ffffff;
-}
-
-/* Kat Tranzaksyon Yo */
-.ist-tx-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+/* ==========================================
+   CARTES TRANSACTIONS
+   ========================================== */
 
 .ist-tx-card {
-  padding: 13px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+    padding: 19px;
+    margin-bottom: 15px;
+    background: linear-gradient(145deg, #092838, #061c2a);
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 17px;
+    box-shadow: 0 7px 22px rgba(0,0,0,.16);
+    transition: .25s ease;
+}
+
+.ist-tx-card:hover {
+    border-color: rgba(0,230,118,.30);
 }
 
 .ist-tx-card.status-pending {
-  border-left: 4px solid #f59e0b;
+    border-left: 4px solid var(--ist-orange);
 }
 
 .ist-tx-card.status-approved {
-  border-left: 4px solid #00e676;
+    border-left: 4px solid var(--ist-green);
 }
 
 .ist-tx-card.status-rejected {
-  border-left: 4px solid #ef4444;
+    border-left: 4px solid var(--ist-red);
 }
 
 .ist-tx-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 17px;
+}
+
+.ist-tx-head strong {
+    color: white;
+    font-size: 14px;
+}
+
+.ist-tx-head > div > span {
+    color: var(--ist-muted);
+    font-size: 11px;
 }
 
 .ist-tx-sub {
-  font-size: 12px;
-  color: #9ca3af;
-  margin-top: 3px;
-  word-break: break-all;
+    margin-top: 9px;
+    color: var(--ist-muted);
+    font-size: 11px;
+    overflow-wrap: anywhere;
 }
+
+.ist-tx-sub code {
+    color: var(--ist-green);
+}
+
+/* BADGES */
 
 .ist-badge {
-  font-size: 11px;
-  font-weight: 700;
-  color: #0b1120;
-  padding: 4px 9px;
-  border-radius: 999px;
-  flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 12px;
+    min-width: 85px;
+    border-radius: 30px;
+    color: #061421;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
 }
+
+/* ==========================================
+   INFORMATIONS TRANSACTION
+   ========================================== */
 
 .ist-tx-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 6px;
-  font-size: 13px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 15px;
+    margin-top: 14px;
+    background: rgba(0,0,0,.16);
+    border: 1px solid rgba(255,255,255,.04);
+    border-radius: 12px;
 }
 
-@media (min-width: 640px) {
-  .ist-tx-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.ist-tx-grid > div {
+    min-width: 0;
+    color: #c2d2dc;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
 }
 
 .ist-tx-grid span {
-  color: #9ca3af;
+    color: #829aa8;
+}
+
+.ist-tx-grid strong {
+    color: #f1f5f9;
+    overflow-wrap: anywhere;
+}
+
+.ist-tx-grid .is-green,
+.is-green {
+    color: var(--ist-green) !important;
+}
+
+.is-red {
+    color: #f87171 !important;
 }
 
 .ist-reject-line {
-  grid-column: 1 / -1;
+    grid-column: 1 / -1;
 }
 
-/* Chan USDT Espesifik & Bouton Kopye */
+/* ==========================================
+   INFORMATIONS USDT
+   ========================================== */
+
 .ist-usdt-box {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(16, 185, 129, 0.06);
-  border: 1px solid rgba(16, 185, 129, 0.22);
+    padding: 15px;
+    margin: 14px 0;
+    background: rgba(0,0,0,.19);
+    border: 1px solid rgba(14,165,233,.19);
+    border-radius: 13px;
 }
 
 .ist-usdt-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,.07);
 }
 
-.ist-usdt-row span {
-  color: #9ca3af;
-  margin-right: 4px;
+.ist-usdt-row:last-child {
+    border-bottom: none;
+}
+
+.ist-usdt-row > div {
+    min-width: 0;
+    color: #a9bdc9;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.ist-usdt-row strong {
+    color: white;
+}
+
+.ist-usdt-row .is-green {
+    color: var(--ist-green);
+}
+
+.ist-usdt-row.is-priority {
+    padding: 14px;
+    margin-bottom: 8px;
+    background: rgba(0,230,118,.07);
+    border: 1px solid rgba(0,230,118,.22);
+    border-radius: 10px;
+}
+
+.ist-usdt-row.is-priority strong {
+    color: var(--ist-green);
 }
 
 .ist-copy-val {
-  word-break: break-all;
-  color: #e5e7eb;
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 6px;
+    color: #6ee7b7;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    word-break: break-all;
 }
+
+/* ==========================================
+   BOUTONS COPIER
+   ========================================== */
 
 .btn-ist-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 9px;
-  border-radius: 7px;
-  border: 1px solid rgba(59, 130, 246, 0.35);
-  background: rgba(59, 130, 246, 0.16);
-  color: #93c5fd;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-shrink: 0;
+    padding: 8px 11px;
+    color: var(--ist-green);
+    background: rgba(0,230,118,.09);
+    border: 1px solid rgba(0,230,118,.25);
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
 }
 
-.btn-ist-copy:hover {
-  background: rgba(59, 130, 246, 0.28);
-}
-
+.btn-ist-copy:hover,
 .btn-ist-copy.copied {
-  background: rgba(16, 185, 129, 0.25);
-  border-color: rgba(16, 185, 129, 0.5);
-  color: #34d399;
+    color: #031421;
+    background: var(--ist-green);
 }
+
+/* ==========================================
+   ACTIONS TRANSACTIONS
+   ========================================== */
 
 .ist-tx-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 17px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,.07);
 }
 
-.btn-ist-detail,
-.btn-ist-approve,
-.btn-ist-reject,
-.btn-ist-delete {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
-  border-radius: 8px;
-  border: none;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+.ist-tx-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 15px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+.ist-tx-actions button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.13);
+}
+
+.ist-tx-actions button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    transform: none;
 }
 
 .btn-ist-detail {
-  background: rgba(59, 130, 246, 0.2);
-  color: #93c5fd;
+    color: #7dd3fc;
+    background: rgba(14,165,233,.12);
+    border-color: rgba(14,165,233,.23) !important;
 }
 
 .btn-ist-approve {
-  background: rgba(16, 185, 129, 0.22);
-  color: #34d399;
+    color: #031d16;
+    background: var(--ist-green);
 }
 
 .btn-ist-reject {
-  background: rgba(245, 158, 11, 0.22);
-  color: #fbbf24;
+    color: #fecaca;
+    background: rgba(239,68,68,.13);
+    border-color: rgba(239,68,68,.25) !important;
 }
 
 .btn-ist-delete {
-  background: rgba(239, 68, 68, 0.2);
-  color: #f87171;
+    color: #fca5a5;
+    background: rgba(239,68,68,.08);
+    border-color: rgba(239,68,68,.18) !important;
 }
+
+/* ==========================================
+   EMPTY STATE
+   ========================================== */
 
 .ist-empty-box {
-  padding: 20px;
-  text-align: center;
-  border-radius: 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.14);
-  color: #9ca3af;
-  font-size: 13px;
+    width: 100%;
+    padding: 35px 20px;
+    margin: 15px 0;
+    text-align: center;
+    color: var(--ist-muted);
+    background: rgba(8,35,49,.85);
+    border: 1px dashed rgba(0,230,118,.20);
+    border-radius: 15px;
+    font-size: 13px;
+    line-height: 1.8;
 }
 
-/* Modal Yo */
-.ist-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: rgba(0, 0, 0, 0.72);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+/* ==========================================
+   STATISTIQUES ADMIN
+   ========================================== */
+
+#admin-ist-clients-count,
+#admin-ist-total-count,
+#admin-ist-pending-count,
+#admin-ist-approved-htg {
+    font-weight: 800;
+    color: var(--ist-green);
 }
 
-.ist-modal-backdrop.hidden {
-  display: none;
+/* ==========================================
+   FILTRES
+   ========================================== */
+
+#admin-ist-search,
+#admin-ist-date,
+#admin-ist-status {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 0 13px;
+    color: white;
+    background: #092838;
+    border: 1px solid rgba(0,230,118,.18);
+    border-radius: 10px;
+    outline: none;
+    font-family: inherit;
+    font-size: 12px;
+    transition: .2s;
 }
 
-.ist-modal-card {
-  width: 100%;
-  max-width: 440px;
-  background: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  overflow: hidden;
-  color: #ffffff;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+#admin-ist-search:focus,
+#admin-ist-date:focus,
+#admin-ist-status:focus {
+    border-color: var(--ist-green);
+    box-shadow: 0 0 0 3px rgba(0,230,118,.08);
 }
 
-.ist-modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+#admin-ist-status option {
+    color: white;
+    background: #082331;
 }
 
-.ist-modal-head h3 {
-  margin: 0;
-  font-size: 15px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+#btn-reset-istorik-filters,
+#btn-export-istorik-admin {
+    padding: 11px 15px;
+    color: var(--ist-green);
+    background: rgba(0,230,118,.09);
+    border: 1px solid var(--ist-border);
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
 }
 
-.ist-modal-x {
-  background: transparent;
-  border: none;
-  color: #9ca3af;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
+/* ==========================================
+   ONGLET ISTORIK
+   ========================================== */
+
+[data-admin-ist-tab] {
+    padding: 11px 16px;
+    color: #9bb1bd;
+    background: #092838;
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
 }
 
-.ist-modal-body {
-  padding: 16px;
+[data-admin-ist-tab].active {
+    color: #031b13;
+    background: var(--ist-green);
+    border-color: var(--ist-green);
+    box-shadow: 0 4px 15px rgba(0,230,118,.15);
 }
 
-.ist-modal-msg {
-  margin: 0;
-  font-size: 14px;
-  color: #e5e7eb;
-  line-height: 1.5;
+/* ==========================================
+   MODALS
+   ========================================== */
+
+#admin-ist-detail-modal,
+#admin-ist-reject-modal,
+#admin-ist-reset-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    background: rgba(0,0,0,.78);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
 }
 
-.ist-modal-label {
-  display: block;
-  font-size: 13px;
-  color: #d1d5db;
-  margin-bottom: 8px;
+#admin-ist-detail-modal.hidden,
+#admin-ist-reject-modal.hidden,
+#admin-ist-reset-modal.hidden {
+    display: none !important;
 }
+
+#admin-ist-detail-modal > div,
+#admin-ist-reject-modal > div,
+#admin-ist-reset-modal > div,
+.ist-modal-content {
+    width: 100%;
+    max-width: 520px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 23px;
+    color: white;
+    background: linear-gradient(145deg, #0b2d3b, #041b2b);
+    border: 1px solid rgba(0,230,118,.23);
+    border-radius: 18px;
+    box-shadow: 0 20px 70px rgba(0,0,0,.55);
+}
+
+#admin-ist-detail-body {
+    margin: 18px 0;
+}
+
+/* DETAIL ROWS */
 
 .ist-detail-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .ist-detail-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  word-break: break-word;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    padding: 12px;
+    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 9px;
+    font-size: 12px;
 }
 
-.ist-detail-row span {
-  color: #9ca3af;
+.ist-detail-row > span {
+    color: #91a8b5;
 }
 
-.ist-modal-foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 12px 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+.ist-detail-row strong {
+    color: white;
 }
 
-.btn-ist-no,
-.btn-ist-yes,
-.btn-ist-danger {
-  padding: 8px 16px;
-  border-radius: 9px;
-  border: none;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+.ist-detail-row code {
+    max-width: 100%;
+    color: var(--ist-green);
+    overflow-wrap: anywhere;
+    word-break: break-all;
 }
 
-.btn-ist-no {
-  background: rgba(255, 255, 255, 0.1);
-  color: #e5e7eb;
+/* REJET INPUT */
+
+#admin-ist-reject-reason {
+    width: 100%;
+    min-height: 100px;
+    padding: 13px;
+    color: white;
+    background: #061d2b;
+    border: 1px solid var(--ist-border);
+    border-radius: 10px;
+    outline: none;
+    resize: vertical;
 }
 
-.btn-ist-yes {
-  background: #2563eb;
-  color: #ffffff;
+#admin-ist-reject-reason:focus {
+    border-color: var(--ist-green);
 }
 
-.btn-ist-danger {
-  background: #dc2626;
-  color: #ffffff;
-}[cite: 13]
+/* ==========================================
+   BOUTONS MODALS
+   ========================================== */
+
+#btn-close-ist-detail,
+#btn-close-ist-detail-footer,
+#btn-close-ist-reject,
+#btn-cancel-ist-reject,
+#btn-confirm-ist-reject,
+#btn-confirm-ist-reset-no,
+#btn-confirm-ist-reset-yes {
+    padding: 11px 16px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#btn-confirm-ist-reject,
+#btn-confirm-ist-reset-yes {
+    color: #031b13;
+    background: var(--ist-green);
+}
+
+#btn-close-ist-detail,
+#btn-close-ist-detail-footer,
+#btn-close-ist-reject,
+#btn-cancel-ist-reject,
+#btn-confirm-ist-reset-no {
+    color: #d5e3ea;
+    background: rgba(255,255,255,.09);
+}
+
+/* ==========================================
+   RESPONSIVE TABLETTE
+   ========================================== */
+
+@media (max-width: 768px) {
+
+    .ist-usdt-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .ist-tx-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ist-client-card {
+        padding: 15px;
+    }
+
+    .ist-tx-card {
+        padding: 15px;
+    }
+
+    .ist-tx-actions button {
+        flex: 1 1 auto;
+    }
+}
+
+/* ==========================================
+   RESPONSIVE MOBILE
+   ========================================== */
+
+@media (max-width: 480px) {
+
+    .ist-client-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .ist-client-right {
+        width: 100%;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255,255,255,.07);
+    }
+
+    .ist-client-pills {
+        gap: 5px;
+    }
+
+    .ist-pill {
+        font-size: 9px;
+        padding: 5px 8px;
+    }
+
+    .ist-tx-head {
+        flex-direction: column;
+    }
+
+    .ist-tx-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ist-tx-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ist-tx-actions button {
+        width: 100%;
+        padding: 11px 7px;
+        font-size: 10px;
+    }
+
+    .ist-usdt-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .ist-usdt-row .btn-ist-copy {
+        align-self: flex-start;
+    }
+
+    #admin-ist-selected-client-banner {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #admin-ist-detail-modal > div,
+    #admin-ist-reject-modal > div,
+    #admin-ist-reset-modal > div,
+    .ist-modal-content {
+        padding: 17px;
+    }
+}
+
+/* ==========================================
+   SCROLLBAR
+   ========================================== */
+
+#admin-ist-detail-modal ::-webkit-scrollbar,
+#admin-ist-reject-modal ::-webkit-scrollbar {
+    width: 5px;
+}
+
+#admin-ist-detail-modal ::-webkit-scrollbar-thumb,
+#admin-ist-reject-modal ::-webkit-scrollbar-thumb {
+    background: var(--ist-green);
+    border-radius: 10px;
+}
+
+/* ==========================================
+   ANIMATION
+   ========================================== */
+
+@keyframes istFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.ist-client-card,
+.ist-tx-card,
+.ist-usdt-sum-card {
+    animation: istFadeIn .3s ease both;
+}
