@@ -1,1 +1,595 @@
 
+/* ============================================================
+   ECHANJ PLUS - ADMIN ISTORIK STYLES (istorik-admin.css)
+   ============================================================ */
+
+.admin-ist-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-ist-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-ist-topbar h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.btn-ist-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-ist-export:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+
+/* 4 Kat Rezime */
+.admin-ist-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 700px) {
+  .admin-ist-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ist-stat-box {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ist-stat-label {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.ist-stat-num {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.is-amber {
+  color: #f59e0b !important;
+}
+
+.is-green {
+  color: #00e676 !important;
+}
+
+.is-red {
+  color: #ef4444 !important;
+}
+
+/* Filtè Rechèch, Dat, Estati ak Reyinisyalize */
+.admin-ist-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ist-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ist-search-wrap i {
+  position: absolute;
+  left: 13px;
+  color: #9ca3af;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.ist-input,
+.ist-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.75);
+  color: #ffffff;
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.ist-search-wrap .ist-input {
+  padding-left: 36px;
+}
+
+.ist-input:focus,
+.ist-select:focus {
+  border-color: #3b82f6;
+}
+
+.ist-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .ist-filter-grid {
+    grid-template-columns: 1fr 1fr auto;
+  }
+}
+
+.btn-ist-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e5e7eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-ist-reset:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Vi 1: Lis Kliyan Yo Pa Non */
+.ist-clients-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ist-client-card {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.ist-client-card:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(59, 130, 246, 0.55);
+  transform: translateY(-1px);
+}
+
+.ist-client-card.has-pending {
+  border-left: 4px solid #f59e0b;
+}
+
+.ist-client-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ist-client-title i {
+  color: #60a5fa;
+  font-size: 13px;
+}
+
+.ist-client-meta {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 3px;
+  word-break: break-word;
+}
+
+.ist-client-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ist-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5e7eb;
+}
+
+.ist-pill.pending {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+
+.ist-pill.approved {
+  background: rgba(0, 230, 118, 0.16);
+  color: #34d399;
+}
+
+.ist-pill.rejected {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+.ist-client-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ist-client-volume {
+  font-size: 13px;
+  font-weight: 700;
+  color: #00e676;
+}
+
+.ist-client-open {
+  font-size: 12px;
+  color: #93c5fd;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Vi 2: Detay Kliyan ak Onglet */
+.ist-client-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ist-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-ist-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-ist-back:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ist-selected-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ist-subtabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.ist-subtab {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #d1d5db;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ist-subtab.active {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+/* Kat Tranzaksyon Yo */
+.ist-tx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ist-tx-card {
+  padding: 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ist-tx-card.status-pending {
+  border-left: 4px solid #f59e0b;
+}
+
+.ist-tx-card.status-approved {
+  border-left: 4px solid #00e676;
+}
+
+.ist-tx-card.status-rejected {
+  border-left: 4px solid #ef4444;
+}
+
+.ist-tx-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ist-tx-sub {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 3px;
+  word-break: break-all;
+}
+
+.ist-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0b1120;
+  padding: 4px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.ist-tx-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  font-size: 13px;
+}
+
+@media (min-width: 640px) {
+  .ist-tx-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ist-tx-grid span {
+  color: #9ca3af;
+}
+
+.ist-reject-line {
+  grid-column: 1 / -1;
+}
+
+.ist-tx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.btn-ist-detail,
+.btn-ist-approve,
+.btn-ist-reject,
+.btn-ist-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-ist-detail {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+.btn-ist-approve {
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+}
+
+.btn-ist-reject {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fbbf24;
+}
+
+.btn-ist-delete {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+.ist-empty-box {
+  padding: 20px;
+  text-align: center;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+/* Modal Yo */
+.ist-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.ist-modal-backdrop.hidden {
+  display: none;
+}
+
+.ist-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: #111827;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  overflow: hidden;
+  color: #ffffff;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+}
+
+.ist-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ist-modal-head h3 {
+  margin: 0;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ist-modal-x {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ist-modal-body {
+  padding: 16px;
+}
+
+.ist-modal-msg {
+  margin: 0;
+  font-size: 14px;
+  color: #e5e7eb;
+  line-height: 1.5;
+}
+
+.ist-modal-label {
+  display: block;
+  font-size: 13px;
+  color: #d1d5db;
+  margin-bottom: 8px;
+}
+
+.ist-detail-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ist-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  word-break: break-word;
+}
+
+.ist-detail-row span {
+  color: #9ca3af;
+}
+
+.ist-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.btn-ist-no,
+.btn-ist-yes,
+.btn-ist-danger {
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-ist-no {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e5e7eb;
+}
+
+.btn-ist-yes {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.btn-ist-danger {
+  background: #dc2626;
+  color: #ffffff;
+}
