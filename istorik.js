@@ -12,26 +12,15 @@ import {
 
 const RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
 
-function resolveApp() {
-  if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
-  if (window.firebaseApp) return window.firebaseApp;
-  if (getApps().length) return getApp();
-  if (window.__ECHANJ_FIREBASE_CONFIG__ && window.__ECHANJ_FIREBASE_CONFIG__.apiKey) {
-    return initializeApp({
-      databaseURL: RTDB_URL,
-      ...window.__ECHANJ_FIREBASE_CONFIG__
-    });
-  }
-  return null;
-}
-
-const app = resolveApp();
-const auth = app ? getAuth(app) : null;
-const rtdb = app ? getDatabase(app, RTDB_URL) : null;
+let app = null;
+let auth = null;
+let rtdb = null;
+let authUnsubscribe = null;
 
 let allWithdrawals = [];
 let allTransactions = [];
 let usersProfileMap = {};
+let lastDbErrorMsg = "";
 
 let selectedClientUid = null;
 let activeTab = "tout";
@@ -43,6 +32,33 @@ let processingKey = null;
 let rejectContext = null;
 let uiBound = false;
 let dbListenersBound = false;
+
+function resolveFirebaseInstances() {
+  if (!app) {
+    if (window.__ECHANJ_FIREBASE_APP__) {
+      app = window.__ECHANJ_FIREBASE_APP__;
+    } else if (window.firebaseApp) {
+      app = window.firebaseApp;
+    } else if (getApps().length) {
+      app = getApp();
+    } else if (window.__ECHANJ_FIREBASE_CONFIG__ && window.__ECHANJ_FIREBASE_CONFIG__.apiKey) {
+      app = initializeApp({
+        databaseURL: RTDB_URL,
+        ...window.__ECHANJ_FIREBASE_CONFIG__
+      });
+    }
+  }
+
+  if (app && !auth) {
+    auth = getAuth(app);
+  }
+
+  if (app && !rtdb) {
+    rtdb = getDatabase(app, RTDB_URL);
+  }
+
+  return { app, auth, rtdb };
+}
 
 function toNumber(val) {
   const n = Number(val);
@@ -305,7 +321,10 @@ function renderClientsListView(clientsList) {
   detailView.classList.add("hidden");
 
   if (!clientsList.length) {
-    clientsView.innerHTML = `<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo oswa done yo poko chaje.</div>`;
+    const reasonText = lastDbErrorMsg
+      ? `<div style="margin-top:8px;color:#fca5a5;font-size:12px;">${lastDbErrorMsg}</div>`
+      : "";
+    clientsView.innerHTML = `<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo oswa done yo poko chaje.${reasonText}</div>`;
     return;
   }
 
@@ -547,6 +566,7 @@ function closeRejectModal() {
 }
 
 async function approveRecord(txId, source) {
+  resolveFirebaseInstances();
   if (!rtdb || !txId || processingKey) return;
   processingKey = txId;
   renderAdminIstorik();
@@ -567,6 +587,7 @@ async function approveRecord(txId, source) {
 }
 
 async function confirmRejectRecord() {
+  resolveFirebaseInstances();
   if (!rtdb || !rejectContext || processingKey) return;
   const { id, source } = rejectContext;
   const reason = (document.getElementById("admin-ist-reject-reason")?.value || "").trim() || "Rejte pa administratè a";
@@ -618,6 +639,7 @@ async function confirmRejectRecord() {
 }
 
 async function deleteRecord(txId, source) {
+  resolveFirebaseInstances();
   if (!rtdb || !txId || processingKey) return;
   if (!confirm(`Èske w sèten ou vle efase tranzaksyon ${txId} nèt?`)) return;
 
@@ -682,8 +704,15 @@ function exportFilteredReportCsv() {
 }
 
 function startDbListeners() {
+  resolveFirebaseInstances();
   if (!rtdb || dbListenersBound) return;
   dbListenersBound = true;
+  lastDbErrorMsg = "";
+
+  const handleDbErr = (pathName, err) => {
+    lastDbErrorMsg = `Aksè RTDB (${pathName}) refize oswa gen pwoblèm: ${err?.message || "Permission denied"}`;
+    renderAdminIstorik();
+  };
 
   onValue(
     ref(rtdb, "users"),
@@ -697,9 +726,7 @@ function startDbListeners() {
       usersProfileMap = next;
       renderAdminIstorik();
     },
-    () => {
-      renderAdminIstorik();
-    }
+    (err) => handleDbErr("users", err)
   );
 
   onValue(
@@ -714,9 +741,7 @@ function startDbListeners() {
       allWithdrawals = list;
       renderAdminIstorik();
     },
-    () => {
-      renderAdminIstorik();
-    }
+    (err) => handleDbErr("withdrawals", err)
   );
 
   onValue(
@@ -731,10 +756,21 @@ function startDbListeners() {
       allTransactions = list;
       renderAdminIstorik();
     },
-    () => {
+    (err) => handleDbErr("transactions", err)
+  );
+}
+
+function attachAuthWatcher() {
+  resolveFirebaseInstances();
+  if (!auth || authUnsubscribe) return;
+
+  authUnsubscribe = onAuthStateChanged(auth, (user) => {
+    bindAdminIstorikUi();
+    if (user) {
+      startDbListeners();
       renderAdminIstorik();
     }
-  );
+  });
 }
 
 function bindAdminIstorikUi() {
@@ -803,6 +839,8 @@ function bindAdminIstorikUi() {
   document.getElementById("btn-cancel-ist-reject")?.addEventListener("click", closeRejectModal);
   document.getElementById("btn-confirm-ist-reject")?.addEventListener("click", confirmRejectRecord);
 
+  attachAuthWatcher();
+  startDbListeners();
   renderAdminIstorik();
 }
 
@@ -812,12 +850,8 @@ if (document.readyState === "loading") {
   bindAdminIstorikUi();
 }
 
-if (auth) {
-  onAuthStateChanged(auth, (user) => {
-    bindAdminIstorikUi();
-    if (user) {
-      startDbListeners();
-      renderAdminIstorik();
-    }
-  });
-}
+setTimeout(() => {
+  attachAuthWatcher();
+  startDbListeners();
+  renderAdminIstorik();
+}, 400);
