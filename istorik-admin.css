@@ -1,4 +1,3 @@
-
 /* ============================================================
    ECHANJ PLUS - ADMIN ISTORIK STYLES (istorik-admin.css)
    ============================================================ */
@@ -417,6 +416,61 @@
   grid-column: 1 / -1;
 }
 
+/* Chan USDT Espesifik & Bouton Kopye */
+.ist-usdt-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.06);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+}
+
+.ist-usdt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.ist-usdt-row span {
+  color: #9ca3af;
+  margin-right: 4px;
+}
+
+.ist-copy-val {
+  word-break: break-all;
+  color: #e5e7eb;
+}
+
+.btn-ist-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-ist-copy:hover {
+  background: rgba(59, 130, 246, 0.28);
+}
+
+.btn-ist-copy.copied {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #34d399;
+}
+
 .ist-tx-actions {
   display: flex;
   flex-wrap: wrap;
@@ -592,4 +646,4 @@
 .btn-ist-danger {
   background: #dc2626;
   color: #ffffff;
-}
+}[cite: 12]
