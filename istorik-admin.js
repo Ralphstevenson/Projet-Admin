@@ -136,7 +136,53 @@ function getStatusBadge(status) {
 }
 
 function isUsdtRecord(tx) {
-  return Boolean(tx && String(tx.type || "").toLowerCase().trim() === "usdt_exchange");
+  if (!tx) return false;
+  const t = String(tx.type || "").toLowerCase().trim();
+  const sub = String(tx.subType || tx.direction || tx.mode || "").toLowerCase().trim();
+  const method = String(tx.method || tx.rezo || tx.currency || "").toLowerCase().trim();
+  const net = String(tx.network || "").toLowerCase().trim();
+
+  if (
+    t === "usdt_exchange" ||
+    t.includes("usdt") ||
+    sub.includes("usdt") ||
+    method.includes("usdt")
+  ) {
+    return true;
+  }
+  if (net === "bep20" || net === "trc20" || net === "erc20") {
+    return true;
+  }
+  if (
+    tx.netUsdt !== undefined ||
+    tx.amountUsdt !== undefined ||
+    tx.receivingWalletAddress !== undefined
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function getUsdtDirectionLabel(tx) {
+  const raw = `${tx?.subType || ""} ${tx?.direction || ""} ${tx?.mode || ""} ${tx?.type || ""} ${tx?.method || ""}`.toLowerCase();
+  if (raw.includes("buy") || raw.includes("achte")) return "Achte USDT";
+  if (raw.includes("sell") || raw.includes("vann")) return "Vann USDT bay sistèm";
+  return "Operasyon USDT";
+}
+
+function getUsdtCreditHtgAmount(txData) {
+  if (!txData) return 0;
+  const raw = `${txData.subType || ""} ${txData.direction || ""} ${txData.mode || ""} ${txData.type || ""} ${txData.method || ""}`.toLowerCase();
+  if (raw.includes("buy") || raw.includes("achte")) {
+    return 0;
+  }
+  if (txData.netHtg !== undefined && txData.netHtg !== null && !Number.isNaN(Number(txData.netHtg))) {
+    return roundMoney(txData.netHtg);
+  }
+  if (txData.totalHtg !== undefined && txData.totalHtg !== null && !Number.isNaN(Number(txData.totalHtg))) {
+    return roundMoney(txData.totalHtg);
+  }
+  return roundMoney(txData.amount);
 }
 
 function isWithdrawRecord(tx) {
@@ -420,26 +466,38 @@ function renderClientDetailView(allRecords) {
     .map((tx) => {
       const badge = getStatusBadge(tx.status);
       const isPending = badge.key === "pending";
+      const isApproved = badge.key === "approved";
       const busy = processingKey === tx.id;
       const clientName = getClientName(tx.uid, tx.receiver, tx.phone);
-      const methodLabel = isUsdtRecord(tx)
-        ? `USDT (${tx.network || "BEP20"})`
+      const usdtTx = isUsdtRecord(tx);
+      const methodLabel = usdtTx
+        ? `USDT (${tx.network || "BEP20"}) • ${getUsdtDirectionLabel(tx)}`
         : tx.method || tx.rezo || tx.type || "Tranzaksyon";
       const contactInfo = tx.phone || tx.userPhone || tx.target || tx.txHash || "--";
       const htgVal = getRecordHtgValue(tx);
       const extraInfo =
         tx.netAmount !== undefined
           ? ` • Nèt: <strong>${formatHtg(tx.netAmount)}</strong>`
-          : isUsdtRecord(tx)
+          : usdtTx
             ? ` • <strong>${toNumber(tx.netUsdt || tx.amountUsdt).toFixed(4)} USDT</strong>`
             : "";
+
+      const needsManualUsdtCredit =
+        usdtTx &&
+        isApproved &&
+        !tx.balanceCredited &&
+        getUsdtCreditHtgAmount(tx) > 0;
+
+      const creditBadgeText = tx.balanceCredited
+        ? ` • <span style="color:#34d399;">Kredite (${formatHtg(tx.creditedAmount || htgVal)})</span>`
+        : "";
 
       return `
         <div class="ist-tx-card status-${badge.key}" data-tx-id="${tx.id}">
           <div class="ist-tx-head">
             <div>
               <strong>${methodLabel}</strong> • <span>${formatDateTime(tx.createdAt)}</span>
-              <div class="ist-tx-sub">ID: <code>${tx.id}</code> • Kliyan: <strong>${clientName}</strong></div>
+              <div class="ist-tx-sub">ID: <code>${tx.id}</code> • Kliyan: <strong>${clientName}</strong>${creditBadgeText}</div>
             </div>
             <span class="ist-badge" style="background:${badge.color};">${badge.label}</span>
           </div>
@@ -465,6 +523,15 @@ function renderClientDetailView(allRecords) {
                   </button>
                   <button type="button" class="btn-ist-reject" data-ist-action="reject" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
                     Rejte
+                  </button>
+                `
+                : ""
+            }
+            ${
+              needsManualUsdtCredit
+                ? `
+                  <button type="button" class="btn-ist-approve" data-ist-action="credit-usdt" data-id="${tx.id}" data-source="${tx._source}" ${busy ? "disabled" : ""}>
+                    ${busy ? "N ap kredite..." : `Kredite ${formatHtg(getUsdtCreditHtgAmount(tx))}`}
                   </button>
                 `
                 : ""
@@ -593,18 +660,85 @@ function closeRejectModal() {
   document.getElementById("admin-ist-reject-modal")?.classList.add("hidden");
 }
 
+async function creditUsdtBalanceForRecord(txId, source, forceIfApproved = false) {
+  resolveFirebaseInstances();
+  if (!rtdb || !txId || processingKey) return;
+  processingKey = txId;
+  renderAdminIstorik();
+
+  const txPath = `${source || "transactions"}/${txId}`;
+
+  try {
+    const snap = await get(ref(rtdb, txPath));
+    const txData = snap.exists() ? snap.val() || {} : {};
+    const isApproved = normalizeStatus(txData.status) === "approved";
+    const alreadyCredited = Boolean(txData.balanceCredited);
+    const creditAmt = getUsdtCreditHtgAmount(txData);
+
+    if (!txData.uid || creditAmt <= 0) {
+      alert("Tranzaksyon sa a pa gen UID oswa montan HTG pou kredite.");
+      return;
+    }
+
+    if (alreadyCredited) {
+      alert("Balans kliyan an deja kredite pou tranzaksyon sa a.");
+      return;
+    }
+
+    if (!isApproved && !forceIfApproved) {
+      return;
+    }
+
+    const balRef = ref(rtdb, `users/${txData.uid}/balance`);
+    await runTransaction(balRef, (cur) => roundMoney(toNumber(cur) + creditAmt));
+
+    await update(ref(rtdb, txPath), {
+      balanceCredited: true,
+      creditedAmount: creditAmt,
+      creditedAt: Date.now(),
+      creditedBy: auth?.currentUser?.uid || "admin"
+    });
+  } catch (err) {
+    alert("Pa t kapab kredite balans kliyan an: " + err.message);
+  } finally {
+    processingKey = null;
+    renderAdminIstorik();
+  }
+}
+
 async function approveRecord(txId, source) {
   resolveFirebaseInstances();
   if (!rtdb || !txId || processingKey) return;
   processingKey = txId;
   renderAdminIstorik();
 
+  const txPath = `${source || "transactions"}/${txId}`;
+
   try {
-    await update(ref(rtdb, `${source || "withdrawals"}/${txId}`), {
+    const snap = await get(ref(rtdb, txPath));
+    const txData = snap.exists() ? snap.val() || {} : {};
+    const alreadyApproved = normalizeStatus(txData.status) === "approved";
+    const alreadyCredited = Boolean(txData.balanceCredited);
+    const isUsdt = isUsdtRecord(txData);
+    const creditAmt = isUsdt ? getUsdtCreditHtgAmount(txData) : 0;
+
+    if (isUsdt && !alreadyApproved && !alreadyCredited && txData.uid && creditAmt > 0) {
+      const balRef = ref(rtdb, `users/${txData.uid}/balance`);
+      await runTransaction(balRef, (cur) => roundMoney(toNumber(cur) + creditAmt));
+    }
+
+    await update(ref(rtdb, txPath), {
       status: "approved",
       statusLabel: "Approuvé",
       approvedAt: Date.now(),
-      approvedBy: auth?.currentUser?.uid || "admin"
+      approvedBy: auth?.currentUser?.uid || "admin",
+      ...(isUsdt && !alreadyApproved && !alreadyCredited && txData.uid && creditAmt > 0
+        ? {
+            balanceCredited: true,
+            creditedAmount: creditAmt,
+            creditedAt: Date.now()
+          }
+        : {})
     });
   } catch (err) {
     alert("Pa t kapab apwouve tranzaksyon an: " + err.message);
@@ -876,6 +1010,7 @@ function bindAdminIstorikUi() {
 
     if (action === "detail") openDetailModal(txId, source);
     if (action === "approve") await approveRecord(txId, source);
+    if (action === "credit-usdt") await creditUsdtBalanceForRecord(txId, source, true);
     if (action === "reject") openRejectModal(txId, source);
     if (action === "delete") await deleteRecord(txId, source);
   });
