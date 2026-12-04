@@ -135,6 +135,61 @@ function getStatusBadge(status) {
   return { key: "pending", label: "An atant", color: "#f59e0b" };
 }
 
+function escapeHtmlAttr(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function renderCopyBtn(label, value) {
+  if (!value || value === "--") return "";
+  return `
+    <button
+      type="button"
+      class="btn-ist-copy"
+      data-ist-copy="${escapeHtmlAttr(value)}"
+      title="Kopye ${escapeHtmlAttr(label)}"
+    >
+      <i class="fas fa-copy"></i> Kopye
+    </button>
+  `;
+}
+
+async function copyTextToClipboard(text, btnEl) {
+  const val = String(text || "").trim();
+  if (!val || val === "--") return;
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(val);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = val;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+
+    if (btnEl) {
+      const prevHtml = btnEl.innerHTML;
+      btnEl.classList.add("copied");
+      btnEl.innerHTML = `<i class="fas fa-check"></i> Kopye!`;
+      setTimeout(() => {
+        btnEl.classList.remove("copied");
+        btnEl.innerHTML = prevHtml;
+      }, 1400);
+    }
+  } catch {
+    alert("Pa t kapab kopye otomatikman. Men valè a:\n" + val);
+  }
+}
+
 function isUsdtRecord(tx) {
   if (!tx) return false;
   const t = String(tx.type || "").toLowerCase().trim();
@@ -156,11 +211,17 @@ function isUsdtRecord(tx) {
   if (
     tx.netUsdt !== undefined ||
     tx.amountUsdt !== undefined ||
-    tx.receivingWalletAddress !== undefined
+    tx.receivingWalletAddress !== undefined ||
+    tx.systemWalletAddress !== undefined
   ) {
     return true;
   }
   return false;
+}
+
+function isBuyUsdtRecord(tx) {
+  const raw = `${tx?.subType || ""} ${tx?.direction || ""} ${tx?.mode || ""} ${tx?.type || ""} ${tx?.method || ""}`.toLowerCase();
+  return raw.includes("buy") || raw.includes("achte");
 }
 
 function getUsdtDirectionLabel(tx) {
@@ -168,6 +229,104 @@ function getUsdtDirectionLabel(tx) {
   if (raw.includes("buy") || raw.includes("achte")) return "Achte USDT";
   if (raw.includes("sell") || raw.includes("vann")) return "Vann USDT bay sistèm";
   return "Operasyon USDT";
+}
+
+function getClientReceivingWallet(tx) {
+  return (
+    tx?.receivingWalletAddress ||
+    tx?.walletAddress ||
+    tx?.clientWallet ||
+    tx?.address ||
+    tx?.target ||
+    "--"
+  );
+}
+
+function getSystemWalletAddress(tx) {
+  return (
+    tx?.systemWalletAddress ||
+    tx?.depositWalletAddress ||
+    tx?.adminWalletAddress ||
+    tx?.platformWallet ||
+    tx?.receivingWalletAddress ||
+    tx?.walletAddress ||
+    tx?.address ||
+    "--"
+  );
+}
+
+function getMobileMoneyTxId(tx) {
+  return (
+    tx?.mobileMoneyTxId ||
+    tx?.moncashTxId ||
+    tx?.natcashTxId ||
+    tx?.paymentRef ||
+    tx?.reference ||
+    tx?.txRef ||
+    "--"
+  );
+}
+
+function getUsdtChainTxHash(tx) {
+  return tx?.txHash || tx?.hash || tx?.usdtTxId || "--";
+}
+
+function renderUsdtSpecificFields(tx) {
+  if (!isUsdtRecord(tx)) return "";
+
+  const net = tx.network || "BEP20";
+  const chainHash = getUsdtChainTxHash(tx);
+
+  if (isBuyUsdtRecord(tx)) {
+    const clientWallet = getClientReceivingWallet(tx);
+    const momoTxId = getMobileMoneyTxId(tx);
+    return `
+      <div class="ist-usdt-box">
+        <div class="ist-usdt-row">
+          <div>
+            <span>Adrès Resepsyon Kliyan (${net}):</span>
+            <code class="ist-copy-val">${clientWallet}</code>
+          </div>
+          ${renderCopyBtn("Adrès Resepsyon Kliyan", clientWallet)}
+        </div>
+        <div class="ist-usdt-row">
+          <div>
+            <span>ID Tranzaksyon MonCash / NatCash:</span>
+            <code class="ist-copy-val">${momoTxId}</code>
+          </div>
+          ${renderCopyBtn("ID MonCash / NatCash", momoTxId)}
+        </div>
+        ${
+          chainHash !== "--"
+            ? `<div class="ist-usdt-row">
+                <div><span>TXID / Hash:</span> <code class="ist-copy-val">${chainHash}</code></div>
+                ${renderCopyBtn("TXID / Hash", chainHash)}
+              </div>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  const sysWallet = getSystemWalletAddress(tx);
+  return `
+    <div class="ist-usdt-box">
+      <div class="ist-usdt-row">
+        <div>
+          <span>Adrès Sistèm nan (${net}):</span>
+          <code class="ist-copy-val">${sysWallet}</code>
+        </div>
+        ${renderCopyBtn("Adrès Sistèm nan", sysWallet)}
+      </div>
+      <div class="ist-usdt-row">
+        <div>
+          <span>TXID / Hash Tranzaksyon:</span>
+          <code class="ist-copy-val">${chainHash}</code>
+        </div>
+        ${renderCopyBtn("TXID / Hash", chainHash)}
+      </div>
+    </div>
+  `;
 }
 
 function getUsdtCreditHtgAmount(txData) {
@@ -290,6 +449,7 @@ function matchesCommonFilters(tx) {
       tx.txHash,
       tx.mobileMoneyTxId,
       tx.receivingWalletAddress,
+      tx.systemWalletAddress,
       tx.target,
       tx.status,
       tx.rejectReason
@@ -511,6 +671,8 @@ function renderClientDetailView(allRecords) {
             ${tx.rejectReason ? `<div class="ist-reject-line"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
           </div>
 
+          ${renderUsdtSpecificFields(tx)}
+
           <div class="ist-tx-actions">
             <button type="button" class="btn-ist-detail" data-ist-action="detail" data-id="${tx.id}" data-source="${tx._source}">
               <i class="fas fa-eye"></i> Detay
@@ -612,13 +774,19 @@ function openDetailModal(txId, source) {
   const bodyEl = document.getElementById("admin-ist-detail-body");
   if (!bodyEl) return;
 
+  const usdtTx = isUsdtRecord(tx);
+  const clientWallet = getClientReceivingWallet(tx);
+  const sysWallet = getSystemWalletAddress(tx);
+  const momoTxId = getMobileMoneyTxId(tx);
+  const chainHash = getUsdtChainTxHash(tx);
+
   bodyEl.innerHTML = `
     <div class="ist-detail-rows">
-      <div class="ist-detail-row"><span>ID Tranzaksyon</span><code>${tx.id}</code></div>
+      <div class="ist-detail-row"><span>ID Tranzaksyon</span><code>${tx.id}</code> ${renderCopyBtn("ID Tranzaksyon", tx.id)}</div>
       <div class="ist-detail-row"><span>Estati</span><strong style="color:${badge.color};">${badge.label}</strong></div>
       <div class="ist-detail-row"><span>Kliyan</span><strong>${clientName}</strong></div>
-      <div class="ist-detail-row"><span>UID</span><code>${tx.uid || "--"}</code></div>
-      <div class="ist-detail-row"><span>Tip / Metòd</span><strong>${tx.method || tx.rezo || tx.type || "--"}</strong></div>
+      <div class="ist-detail-row"><span>UID</span><code>${tx.uid || "--"}</code> ${renderCopyBtn("UID", tx.uid)}</div>
+      <div class="ist-detail-row"><span>Tip / Metòd</span><strong>${usdtTx ? `${getUsdtDirectionLabel(tx)} (${tx.network || "BEP20"})` : (tx.method || tx.rezo || tx.type || "--")}</strong></div>
       <div class="ist-detail-row"><span>Montan HTG</span><strong class="is-green">${formatHtg(getRecordHtgValue(tx))}</strong></div>
       ${
         tx.netAmount !== undefined
@@ -626,8 +794,24 @@ function openDetailModal(txId, source) {
           : ""
       }
       ${
-        isUsdtRecord(tx)
+        usdtTx
           ? `<div class="ist-detail-row"><span>Montan USDT Nèt</span><strong>${toNumber(tx.netUsdt || tx.amountUsdt).toFixed(6)} USDT (${tx.network || "BEP20"})</strong></div>`
+          : ""
+      }
+      ${
+        usdtTx && isBuyUsdtRecord(tx)
+          ? `
+            <div class="ist-detail-row"><span>Adrès Resepsyon Kliyan</span><code class="ist-copy-val">${clientWallet}</code> ${renderCopyBtn("Adrès Resepsyon Kliyan", clientWallet)}</div>
+            <div class="ist-detail-row"><span>ID MonCash / NatCash</span><code class="ist-copy-val">${momoTxId}</code> ${renderCopyBtn("ID MonCash / NatCash", momoTxId)}</div>
+          `
+          : ""
+      }
+      ${
+        usdtTx && !isBuyUsdtRecord(tx)
+          ? `
+            <div class="ist-detail-row"><span>Adrès Sistèm nan</span><code class="ist-copy-val">${sysWallet}</code> ${renderCopyBtn("Adrès Sistèm nan", sysWallet)}</div>
+            <div class="ist-detail-row"><span>TXID / Hash</span><code class="ist-copy-val">${chainHash}</code> ${renderCopyBtn("TXID / Hash", chainHash)}</div>
+          `
           : ""
       }
       <div class="ist-detail-row"><span>Nimewo / Referans</span><strong>${tx.phone || tx.userPhone || tx.target || tx.txHash || "--"}</strong></div>
@@ -957,6 +1141,17 @@ function pumpInit() {
 function bindAdminIstorikUi() {
   if (uiBound) return;
   uiBound = true;
+
+  const handleCopyClick = async (e) => {
+    const copyBtn = e.target.closest("[data-ist-copy]");
+    if (!copyBtn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    await copyTextToClipboard(copyBtn.dataset.istCopy, copyBtn);
+  };
+
+  document.getElementById("admin-ist-client-detail-view")?.addEventListener("click", handleCopyClick);
+  document.getElementById("admin-ist-detail-modal")?.addEventListener("click", handleCopyClick);
 
   document.getElementById("admin-ist-clients-view")?.addEventListener("click", (e) => {
     const card = e.target.closest("[data-open-ist-client]");
