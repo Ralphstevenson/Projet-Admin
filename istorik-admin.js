@@ -16,11 +16,13 @@ let app = null;
 let auth = null;
 let rtdb = null;
 let authUnsubscribe = null;
+let initRetryTimer = null;
 
 let allWithdrawals = [];
 let allTransactions = [];
 let usersProfileMap = {};
 let lastDbErrorMsg = "";
+let hasReceivedAnySnapshot = false;
 
 let selectedClientUid = null;
 let activeTab = "tout";
@@ -34,27 +36,48 @@ let uiBound = false;
 let dbListenersBound = false;
 
 function resolveFirebaseInstances() {
+  const g = typeof globalThis !== "undefined" ? globalThis : window;
+
   if (!app) {
-    if (window.__ECHANJ_FIREBASE_APP__) {
-      app = window.__ECHANJ_FIREBASE_APP__;
-    } else if (window.firebaseApp) {
-      app = window.firebaseApp;
+    if (g.__ECHANJ_FIREBASE_APP__) {
+      app = g.__ECHANJ_FIREBASE_APP__;
+    } else if (g.firebaseApp) {
+      app = g.firebaseApp;
+    } else if (g.app && typeof g.app.options === "object") {
+      app = g.app;
     } else if (getApps().length) {
       app = getApp();
-    } else if (window.__ECHANJ_FIREBASE_CONFIG__ && window.__ECHANJ_FIREBASE_CONFIG__.apiKey) {
+    } else if (g.__ECHANJ_FIREBASE_CONFIG__ && g.__ECHANJ_FIREBASE_CONFIG__.apiKey) {
       app = initializeApp({
         databaseURL: RTDB_URL,
-        ...window.__ECHANJ_FIREBASE_CONFIG__
+        ...g.__ECHANJ_FIREBASE_CONFIG__
+      });
+    } else if (g.firebaseConfig && g.firebaseConfig.apiKey) {
+      app = initializeApp({
+        databaseURL: RTDB_URL,
+        ...g.firebaseConfig
       });
     }
   }
 
   if (app && !auth) {
-    auth = getAuth(app);
+    try {
+      auth = getAuth(app);
+    } catch {
+      auth = null;
+    }
   }
 
   if (app && !rtdb) {
-    rtdb = getDatabase(app, RTDB_URL);
+    try {
+      rtdb = g.__ECHANJ_RTDB__ || getDatabase(app, RTDB_URL);
+    } catch {
+      try {
+        rtdb = getDatabase(app);
+      } catch {
+        rtdb = null;
+      }
+    }
   }
 
   return { app, auth, rtdb };
@@ -321,10 +344,15 @@ function renderClientsListView(clientsList) {
   detailView.classList.add("hidden");
 
   if (!clientsList.length) {
-    const reasonText = lastDbErrorMsg
-      ? `<div style="margin-top:8px;color:#fca5a5;font-size:12px;">${lastDbErrorMsg}</div>`
-      : "";
-    clientsView.innerHTML = `<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo oswa done yo poko chaje.${reasonText}</div>`;
+    if (lastDbErrorMsg) {
+      clientsView.innerHTML = `<div class="ist-empty-box" style="color:#fca5a5;">${lastDbErrorMsg}</div>`;
+      return;
+    }
+    if (!rtdb && !hasReceivedAnySnapshot) {
+      clientsView.innerHTML = `<div class="ist-empty-box">N ap konekte ak baz done Firebase la... Tcheke si w konekte ak kont admin lan.</div>`;
+      return;
+    }
+    clientsView.innerHTML = `<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo oswa baz done a poko gen tranzaksyon.</div>`;
     return;
   }
 
@@ -717,6 +745,8 @@ function startDbListeners() {
   onValue(
     ref(rtdb, "users"),
     (snap) => {
+      hasReceivedAnySnapshot = true;
+      lastDbErrorMsg = "";
       const next = {};
       if (snap.exists()) {
         snap.forEach((child) => {
@@ -732,6 +762,8 @@ function startDbListeners() {
   onValue(
     ref(rtdb, "withdrawals"),
     (snap) => {
+      hasReceivedAnySnapshot = true;
+      lastDbErrorMsg = "";
       const list = [];
       if (snap.exists()) {
         snap.forEach((child) => {
@@ -747,6 +779,8 @@ function startDbListeners() {
   onValue(
     ref(rtdb, "transactions"),
     (snap) => {
+      hasReceivedAnySnapshot = true;
+      lastDbErrorMsg = "";
       const list = [];
       if (snap.exists()) {
         snap.forEach((child) => {
@@ -771,6 +805,19 @@ function attachAuthWatcher() {
       renderAdminIstorik();
     }
   });
+}
+
+function pumpInit() {
+  attachAuthWatcher();
+  startDbListeners();
+  renderAdminIstorik();
+
+  if (dbListenersBound) {
+    if (initRetryTimer) {
+      clearInterval(initRetryTimer);
+      initRetryTimer = null;
+    }
+  }
 }
 
 function bindAdminIstorikUi() {
@@ -839,9 +886,7 @@ function bindAdminIstorikUi() {
   document.getElementById("btn-cancel-ist-reject")?.addEventListener("click", closeRejectModal);
   document.getElementById("btn-confirm-ist-reject")?.addEventListener("click", confirmRejectRecord);
 
-  attachAuthWatcher();
-  startDbListeners();
-  renderAdminIstorik();
+  pumpInit();
 }
 
 if (document.readyState === "loading") {
@@ -850,8 +895,10 @@ if (document.readyState === "loading") {
   bindAdminIstorikUi();
 }
 
+initRetryTimer = setInterval(pumpInit, 700);
 setTimeout(() => {
-  attachAuthWatcher();
-  startDbListeners();
-  renderAdminIstorik();
-}, 400);
+  if (initRetryTimer) {
+    clearInterval(initRetryTimer);
+    initRetryTimer = null;
+  }
+}, 15000);
