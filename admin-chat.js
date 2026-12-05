@@ -5,13 +5,35 @@ import {
   ref,
   onValue,
   push,
-  set,
   update
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 const RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
+const TIMEZONE = "America/Port-au-Prince";
+const AGENT_START_MINUTES = 9 * 60 + 30; // 9h30 AM
+const AGENT_END_MINUTES = 16 * 60 + 30;  // 4h30 PM
+
 const BRAND_LOGO_URL =
   "https://i.postimg.cc/D8bzphdx/530920446-122106871802966385-5212985514265651524-n-removebg-preview.png";
+
+const ADMIN_QUICK_REPLIES = [
+  {
+    label: "Minit (16.5%)",
+    text: "Bonjou! Sou Échanj Plus, echanj minit (Digicel / Natcom) fèt ak frè 16.5%. Tanpri pataje ID tranzaksyon w oswa detay operasyon an pou n verifye l pou ou."
+  },
+  {
+    label: "Retrè MonCash/NatCash",
+    text: "Bonjou! Pou retrè MonCash / NatCash (50 HTG – 5,000 HTG), asire w non titulè kont lan ak nimewo a kòrèk. N ap verifye demann ou an kounye a."
+  },
+  {
+    label: "USDT / TRX TXID",
+    text: "Bonjou! Pou verifikasyon USDT / TRX, tanpri konfime rezo a (BEP20 oswa TRC20) epi voye Hash Tranzaksyon (TXID) oswa ID peman an."
+  },
+  {
+    label: "Mèsi & Konfime",
+    text: "Tranzaksyon w lan an tretman / verifye. Mèsi dèske w fè Échanj Plus konfyans! Èske gen lòt bagay nou ka ede w avè l?"
+  }
+];
 
 let app = null;
 let auth = null;
@@ -32,6 +54,10 @@ function resolveAdminFirebase() {
   const g = typeof globalThis !== "undefined" ? globalThis : window;
 
   try {
+    if (!rtdb) {
+      rtdb = g.__ECHANJ_RTDB__ || g.rtdb || g.database || null;
+    }
+
     if (!app) {
       if (g.__ECHANJ_FIREBASE_APP__) {
         app = g.__ECHANJ_FIREBASE_APP__;
@@ -52,22 +78,40 @@ function resolveAdminFirebase() {
       }
     }
 
+    if (!auth) {
+      auth = g.__ECHANJ_AUTH__ || g.auth || null;
+    }
     if (app && !auth) {
-      try { auth = getAuth(app); } catch { auth = null; }
+      try {
+        auth = getAuth(app);
+      } catch {
+        auth = null;
+      }
     }
 
-    if (!rtdb) {
-      if (g.__ECHANJ_RTDB__) {
-        rtdb = g.__ECHANJ_RTDB__;
-      } else if (app) {
-        rtdb = getDatabase(app, RTDB_URL);
-      } else {
-        const tempApp = initializeApp(
-          { apiKey: "AIzaSyDummyKeyForRTDBOnly", databaseURL: RTDB_URL },
-          "ep-admin-rtdb-only"
-        );
-        rtdb = getDatabase(tempApp, RTDB_URL);
+    if (!rtdb && app) {
+      try {
+        const hasDbUrlInOptions = Boolean(app.options && app.options.databaseURL);
+        rtdb = hasDbUrlInOptions ? getDatabase(app) : getDatabase(app, RTDB_URL);
+      } catch {
+        try {
+          rtdb = getDatabase(app);
+        } catch (dbErr) {
+          console.warn("[Échanj Plus Admin Chat] getDatabase fallback warning:", dbErr);
+        }
       }
+    }
+
+    if (!rtdb && !app) {
+      const tempApp = initializeApp(
+        { apiKey: "AIzaSyDummyKeyForRTDBOnly", databaseURL: RTDB_URL },
+        "ep-admin-rtdb-only"
+      );
+      rtdb = getDatabase(tempApp, RTDB_URL);
+    }
+
+    if (rtdb && !g.__ECHANJ_RTDB__) {
+      g.__ECHANJ_RTDB__ = rtdb;
     }
   } catch (err) {
     console.warn("[Échanj Plus Admin Chat] Firebase resolve warning:", err);
@@ -92,6 +136,50 @@ function formatTime(ts) {
   }
 }
 
+function getHaitiShiftInfo() {
+  try {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: TIMEZONE,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(now);
+
+    const hh = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
+    const mm = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+    const totalMin = hh * 60 + mm;
+    const isOpen = totalMin >= AGENT_START_MINUTES && totalMin <= AGENT_END_MINUTES;
+
+    return {
+      isOpen,
+      timeLabel: `${String(hh).padStart(2, "0")}h${String(mm).padStart(2, "0")}`
+    };
+  } catch {
+    return { isOpen: false, timeLabel: "--h--" };
+  }
+}
+
+function updateAdminShiftBadge() {
+  const badge = document.getElementById("ep-admin-shift-badge");
+  if (!badge) return;
+  const { isOpen, timeLabel } = getHaitiShiftInfo();
+  badge.textContent = isOpen
+    ? `Sèvis Ajan Ouvri (9h30–4h30 • ${timeLabel})`
+    : `Orè Ajan: 9h30–4h30 (Kounye a ${timeLabel})`;
+  badge.classList.toggle("is-open", isOpen);
+}
+
+function showAdminNotice(msgText) {
+  const box = document.getElementById("ep-admin-messages");
+  if (!box) return;
+  const note = document.createElement("div");
+  note.className = "ep-admin-empty";
+  note.textContent = msgText;
+  box.appendChild(note);
+  box.scrollTop = box.scrollHeight;
+}
+
 function getStatusLabel(status) {
   if (status === "waiting_agent") return "Ap tann ajan";
   if (status === "agent_active") return "Ajan aktif";
@@ -106,6 +194,19 @@ function ensureAdminChatDom() {
 
   if (!host || document.getElementById("ep-admin-chat-shell")) return;
 
+  const quickButtonsHtml = ADMIN_QUICK_REPLIES.map(
+    (item, idx) => `
+      <button
+        type="button"
+        class="ep-admin-quick-btn"
+        data-ep-quick-idx="${idx}"
+        title="${escapeHtml(item.text)}"
+      >
+        ${escapeHtml(item.label)}
+      </button>
+    `
+  ).join("");
+
   host.innerHTML = `
     <div id="ep-admin-chat-shell" class="ep-admin-chat-shell">
       <aside class="ep-admin-sidebar">
@@ -118,11 +219,13 @@ function ensureAdminChatDom() {
             </div>
           </div>
 
+          <div id="ep-admin-shift-badge" class="ep-admin-shift-badge">Orè Ajan: 9h30–4h30</div>
+
           <input
             type="search"
             id="ep-admin-search-input"
             class="ep-admin-search-input"
-            placeholder="Chèche kliyan oswa mesaj..."
+            placeholder="Chèche kliyan, UID oswa mesaj..."
             autocomplete="off"
           >
 
@@ -153,6 +256,10 @@ function ensureAdminChatDom() {
               <i class="fas fa-robot"></i> Mete Sou Bot
             </button>
           </div>
+        </div>
+
+        <div id="ep-admin-quick-replies" class="ep-admin-quick-replies" aria-label="Repons rapid ajan">
+          ${quickButtonsHtml}
         </div>
 
         <div id="ep-admin-messages" class="ep-admin-messages" aria-live="polite">
@@ -281,7 +388,7 @@ function renderAdminMessages(msgsObj) {
     const timeStr = formatTime(m.createdAt);
     const bubble = `
       <div class="ep-msg ${sender}">
-        <div>${escapeHtml(m.text || "")}</div>
+        <div style="white-space: pre-line;">${escapeHtml(m.text || "")}</div>
         <div class="ep-msg-meta">${who}${timeStr ? ` • ${timeStr}` : ""}</div>
       </div>
     `;
@@ -306,6 +413,10 @@ function syncActiveThreadHeader() {
   if (botBtn) botBtn.disabled = !hasThread;
   if (inp) inp.disabled = !hasThread;
   if (sendBtn) sendBtn.disabled = !hasThread;
+
+  document.querySelectorAll("[data-ep-quick-idx]").forEach((btn) => {
+    btn.disabled = !hasThread;
+  });
 
   if (!hasThread) {
     if (titleEl) titleEl.textContent = "Chwazi yon konvèsasyon kliyan";
@@ -349,14 +460,17 @@ function selectClientThread(uid, metaSnapshot = {}) {
 
 async function sendAdminReply(rawText) {
   if (sendingAdminReply || !selectedUid) return;
-  const clean = String(rawText || "").trim();
+  const clean = String(rawText || "").trim().slice(0, 1950);
   if (!clean) return;
 
   sendingAdminReply = true;
   resolveAdminFirebase();
 
   try {
-    if (!rtdb) return;
+    if (!rtdb) {
+      showAdminNotice("Pa gen koneksyon aktif ak baz done Firebase.");
+      return;
+    }
     const now = Date.now();
     const uid = selectedUid;
 
@@ -376,6 +490,7 @@ async function sendAdminReply(rawText) {
     });
   } catch (err) {
     console.warn("[Échanj Plus Admin Chat] Reply error:", err);
+    showAdminNotice(`Erè lè w ap voye repons lan: ${err?.message || "Verifye règ admin yo"}`);
   } finally {
     sendingAdminReply = false;
   }
@@ -403,6 +518,20 @@ function bindAdminChatEvents() {
     });
   });
 
+  document.getElementById("ep-admin-quick-replies")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-ep-quick-idx]");
+    if (!btn || !selectedUid) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const idx = Number(btn.dataset.epQuickIdx);
+    const preset = ADMIN_QUICK_REPLIES[idx];
+    const inp = document.getElementById("ep-admin-reply-input");
+    if (preset && inp) {
+      inp.value = preset.text;
+      inp.focus();
+    }
+  });
+
   document.getElementById("btn-ep-admin-take-chat")?.addEventListener("click", async (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -412,7 +541,9 @@ function bindAdminChatEvents() {
     await update(ref(rtdb, `chats/${selectedUid}/meta`), {
       status: "agent_active",
       unreadByAdmin: 0
-    }).catch(() => {});
+    }).catch((err) => {
+      showAdminNotice(`Pa ka pran chat la: ${err?.message || "Erè"}`);
+    });
   });
 
   document.getElementById("btn-ep-admin-return-bot")?.addEventListener("click", async (e) => {
@@ -423,7 +554,9 @@ function bindAdminChatEvents() {
     syncActiveThreadHeader();
     await update(ref(rtdb, `chats/${selectedUid}/meta`), {
       status: "bot"
-    }).catch(() => {});
+    }).catch((err) => {
+      showAdminNotice(`Pa ka mete sou bot la: ${err?.message || "Erè"}`);
+    });
   });
 
   const form = document.getElementById("ep-admin-reply-form");
@@ -457,25 +590,31 @@ function attachAllChatsListener() {
   if (!rtdb) return;
 
   try {
-    allChatsUnsub = onValue(ref(rtdb, "chats"), (snap) => {
-      const raw = snap.exists() ? snap.val() || {} : {};
-      allThreads = Object.entries(raw)
-        .map(([uid, val]) => ({
-          uid,
-          ...(val?.meta || {})
-        }))
-        .sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0));
+    allChatsUnsub = onValue(
+      ref(rtdb, "chats"),
+      (snap) => {
+        const raw = snap.exists() ? snap.val() || {} : {};
+        allThreads = Object.entries(raw)
+          .map(([uid, val]) => ({
+            uid,
+            ...(val?.meta || {})
+          }))
+          .sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0));
 
-      if (selectedUid) {
-        const match = allThreads.find((item) => item.uid === selectedUid);
-        if (match) {
-          selectedMeta = { ...match };
-          syncActiveThreadHeader();
+        if (selectedUid) {
+          const match = allThreads.find((item) => item.uid === selectedUid);
+          if (match) {
+            selectedMeta = { ...match };
+            syncActiveThreadHeader();
+          }
         }
-      }
 
-      renderThreadList();
-    });
+        renderThreadList();
+      },
+      (err) => {
+        console.warn("[Échanj Plus Admin Chat] Listener permission/read error:", err);
+      }
+    );
   } catch (err) {
     console.warn("[Échanj Plus Admin Chat] All chats listener error:", err);
   }
@@ -485,6 +624,8 @@ function initAdminChat() {
   ensureAdminChatDom();
   resolveAdminFirebase();
   bindAdminChatEvents();
+  updateAdminShiftBadge();
+  setInterval(updateAdminShiftBadge, 30000);
   syncActiveThreadHeader();
   attachAllChatsListener();
 
