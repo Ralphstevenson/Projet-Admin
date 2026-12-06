@@ -80,6 +80,47 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function getInitials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "AJ";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function isValidHttpUrl(url) {
+  if (!url) return false;
+  try {
+    const parsed = new URL(String(url).trim());
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch (_) {
+    return false;
+  }
+}
+
+function updatePhotoPreview(rawUrl) {
+  const imgEl = document.getElementById("ep-photo-preview-img");
+  const iconEl = document.getElementById("ep-photo-preview-icon");
+  if (!imgEl || !iconEl) return;
+
+  const cleanUrl = String(rawUrl || "").trim();
+  if (!isValidHttpUrl(cleanUrl)) {
+    imgEl.style.display = "none";
+    imgEl.removeAttribute("src");
+    iconEl.style.display = "inline-block";
+    return;
+  }
+
+  imgEl.onload = () => {
+    imgEl.style.display = "block";
+    iconEl.style.display = "none";
+  };
+  imgEl.onerror = () => {
+    imgEl.style.display = "none";
+    iconEl.style.display = "inline-block";
+  };
+  imgEl.src = cleanUrl;
+}
+
 function showToast(message, type = "success") {
   const toastEl = document.getElementById("ep-admin-toast");
   if (!toastEl) {
@@ -137,6 +178,8 @@ function resetAgentForm() {
   if (editIdEl) editIdEl.value = "";
   if (formEl) formEl.reset();
 
+  updatePhotoPreview("");
+
   const hoursEl = document.getElementById("agent-hours");
   const availEl = document.getElementById("agent-available");
   const activeEl = document.getElementById("agent-active");
@@ -163,6 +206,13 @@ function populateFormForEdit(agentId) {
 
   document.getElementById("agent-edit-id").value = agent.id;
   document.getElementById("agent-fullname").value = agent.fullName || "";
+
+  const photoInput = document.getElementById("agent-photo-url");
+  if (photoInput) {
+    photoInput.value = agent.photoUrl || "";
+    updatePhotoPreview(agent.photoUrl || "");
+  }
+
   document.getElementById("agent-phone").value = agent.phone || "";
   document.getElementById("agent-whatsapp").value = agent.whatsapp || "";
   document.getElementById("agent-zone").value = agent.zone || "";
@@ -230,6 +280,8 @@ function renderAdminAgents() {
     .map((agent) => {
       const isActive = agent.active !== false;
       const isAvailable = agent.available !== false;
+      const hasPhoto = isValidHttpUrl(agent.photoUrl);
+      const initials = escapeHtml(getInitials(agent.fullName));
       const services = Array.isArray(agent.services)
         ? agent.services
         : String(agent.services || "")
@@ -240,11 +292,20 @@ function renderAdminAgents() {
       return `
         <article class="ep-admin-agent-card">
           <div class="ep-admin-card-top">
-            <div>
-              <h3>${escapeHtml(agent.fullName || "San Non")}</h3>
-              <div class="ep-admin-card-sub">
-                <i class="fas fa-location-dot"></i>
-                ${escapeHtml(agent.zone || "")}${agent.city ? ` • ${escapeHtml(agent.city)}` : ""}${agent.address ? ` — ${escapeHtml(agent.address)}` : ""}
+            <div class="ep-admin-card-identity">
+              <div class="ep-admin-agent-avatar">
+                ${
+                  hasPhoto
+                    ? `<img src="${escapeHtml(agent.photoUrl)}" alt="${escapeHtml(agent.fullName || "Ajan")}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline';"><span style="display:none;">${initials}</span>`
+                    : `<span>${initials}</span>`
+                }
+              </div>
+              <div>
+                <h3>${escapeHtml(agent.fullName || "San Non")}</h3>
+                <div class="ep-admin-card-sub">
+                  <i class="fas fa-location-dot"></i>
+                  ${escapeHtml(agent.zone || "")}${agent.city ? ` • ${escapeHtml(agent.city)}` : ""}${agent.address ? ` — ${escapeHtml(agent.address)}` : ""}
+                </div>
               </div>
             </div>
 
@@ -305,6 +366,7 @@ async function handleSaveAgent(e) {
   const submitBtn = document.getElementById("ep-submit-agent-btn");
   const editId = document.getElementById("agent-edit-id")?.value.trim() || "";
   const fullName = document.getElementById("agent-fullname")?.value.trim() || "";
+  const photoUrl = document.getElementById("agent-photo-url")?.value.trim() || "";
   const phone = document.getElementById("agent-phone")?.value.trim() || "";
   const whatsapp = document.getElementById("agent-whatsapp")?.value.trim() || phone;
   const zone = document.getElementById("agent-zone")?.value.trim() || "";
@@ -320,8 +382,14 @@ async function handleSaveAgent(e) {
     return false;
   }
 
+  if (photoUrl && !isValidHttpUrl(photoUrl)) {
+    showToast("Lyen foto a dwe kòmanse ak https:// oswa http://.", "error");
+    return false;
+  }
+
   const payload = {
     fullName,
+    photoUrl,
     phone,
     whatsapp,
     zone,
@@ -481,7 +549,14 @@ document.addEventListener("submit", (e) => {
 });
 
 document.addEventListener("input", (e) => {
-  if (e.target && e.target.id === "ep-admin-search-input") {
+  if (!e.target) return;
+
+  if (e.target.id === "agent-photo-url") {
+    updatePhotoPreview(e.target.value);
+    return;
+  }
+
+  if (e.target.id === "ep-admin-search-input") {
     searchFilter = e.target.value || "";
     renderAdminAgents();
   }
