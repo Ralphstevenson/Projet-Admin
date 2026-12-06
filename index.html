@@ -533,7 +533,7 @@
                 <div class="ep-admin-shell">
                     <div id="ep-admin-toast" class="ep-admin-toast" role="status" aria-live="polite" style="display: none;"></div>
 
-                    <section class="ep-admin-stats" aria-label="Estatistik ajan teren">
+                    <div class="ep-admin-stats" aria-label="Estatistik ajan teren">
                         <div class="ep-stat-card">
                             <span>Total Ajan</span>
                             <strong id="stat-total-agents">0</strong>
@@ -550,16 +550,16 @@
                             <span>Dezaktive</span>
                             <strong id="stat-inactive-agents">0</strong>
                         </div>
-                    </section>
+                    </div>
 
                     <div class="ep-admin-grid">
-                        <section class="ep-admin-panel">
+                        <div class="ep-admin-panel">
                             <div class="ep-panel-head">
                                 <h3 id="ep-form-title"><i class="fas fa-user-plus"></i> Anrejistre Yon Ajan Teren</h3>
                                 <span id="ep-edit-badge" class="ep-edit-badge" style="display: none;">Mòd Modifikasyon</span>
                             </div>
 
-                            <form id="ep-agent-form" novalidate>
+                            <form id="ep-agent-form" action="javascript:void(0)" novalidate>
                                 <input type="hidden" id="agent-edit-id" value="">
 
                                 <div class="ep-field-group">
@@ -643,7 +643,7 @@
                                 </div>
 
                                 <div class="ep-form-actions">
-                                    <button type="submit" id="ep-submit-agent-btn" class="ep-btn ep-btn-primary">
+                                    <button type="button" id="ep-submit-agent-btn" class="ep-btn ep-btn-primary">
                                         <i class="fas fa-floppy-disk"></i>
                                         <span id="ep-submit-btn-text">Anrejistre Ajan an</span>
                                     </button>
@@ -653,9 +653,9 @@
                                     </button>
                                 </div>
                             </form>
-                        </section>
+                        </div>
 
-                        <section class="ep-admin-panel">
+                        <div class="ep-admin-panel">
                             <div class="ep-panel-head">
                                 <h3><i class="fas fa-users-gear"></i> Lis Ajan Teren (<span id="ep-admin-list-count">0</span>)</h3>
                                 <button type="button" id="ep-admin-reset-top" class="ep-btn ep-btn-ghost">
@@ -680,7 +680,7 @@
                             <div id="ep-admin-agents-list" class="ep-admin-cards" aria-live="polite">
                                 <div class="ep-admin-empty">Chajman ajan teren yo depi Firebase...</div>
                             </div>
-                        </section>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -724,3 +724,6 @@
     <script type="module" src="./admin-field-agents.js"></script>
 </body>
 </html>
+```[cite: 5]
+
+<FollowUp label="Èske w vle m verifye gwo JS panèl admin ou a (`script.js` / `onoff.js`) pou navigasyon onglet Ajan Teren an?" query="Wi, verifye navigasyon onglet sec-ajan-teren nan gwo JS mwen an."/>
