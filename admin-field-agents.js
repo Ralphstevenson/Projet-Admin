@@ -1,4 +1,4 @@
-import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
   getDatabase,
   ref,
@@ -16,9 +16,9 @@ let agentsCache = [];
 let searchFilter = "";
 let statusFilter = "all";
 let toastTimer = null;
-let initialized = false;
 let dbListenerUnsub = null;
 let boundDbInstance = null;
+let isSaving = false;
 
 function getGlobalScope() {
   return typeof globalThis !== "undefined" ? globalThis : window;
@@ -36,30 +36,37 @@ function resolveAdminRtdb() {
   ];
 
   for (const cand of directCandidates) {
-    if (cand && typeof cand === "object" && typeof cand.ref !== "function") {
+    if (cand && typeof cand === "object" && typeof cand.ref !== "function" && cand._repoInternal) {
       return cand;
     }
   }
 
   let app = null;
-  if (g.__ECHANJ_FIREBASE_APP__ && typeof g.__ECHANJ_FIREBASE_APP__ === "object" && g.__ECHANJ_FIREBASE_APP__.options) {
-    app = g.__ECHANJ_FIREBASE_APP__;
-  } else if (g.firebaseApp && typeof g.firebaseApp === "object" && g.firebaseApp.options) {
-    app = g.firebaseApp;
-  } else if (getApps().length) {
-    app = getApps()[0];
-  } else if (g.__ECHANJ_FIREBASE_CONFIG__?.apiKey) {
-    app = initializeApp({ databaseURL: RTDB_URL, ...g.__ECHANJ_FIREBASE_CONFIG__ });
-  } else if (g.firebaseConfig?.apiKey) {
-    app = initializeApp({ databaseURL: RTDB_URL, ...g.firebaseConfig });
-  } else {
-    app = initializeApp(
+  try {
+    if (g.__ECHANJ_FIREBASE_APP__?.options) {
+      app = g.__ECHANJ_FIREBASE_APP__;
+    } else if (g.firebaseApp?.options) {
+      app = g.firebaseApp;
+    } else if (getApps().length > 0) {
+      app = getApp();
+    } else if (g.__ECHANJ_FIREBASE_CONFIG__?.apiKey) {
+      app = initializeApp({ databaseURL: RTDB_URL, ...g.__ECHANJ_FIREBASE_CONFIG__ });
+    } else if (g.firebaseConfig?.apiKey) {
+      app = initializeApp({ databaseURL: RTDB_URL, ...g.firebaseConfig });
+    } else {
+      app = initializeApp(
+        { apiKey: "AIzaSyDummyKeyForPublicAdmin", databaseURL: RTDB_URL },
+        "ep-admin-field-agents"
+      );
+    }
+  } catch (_) {
+    app = getApps()[0] || initializeApp(
       { apiKey: "AIzaSyDummyKeyForPublicAdmin", databaseURL: RTDB_URL },
       "ep-admin-field-agents"
     );
   }
 
-  const hasUrl = Boolean(app.options && app.options.databaseURL);
+  const hasUrl = Boolean(app?.options && app.options.databaseURL);
   const instance = hasUrl ? getDatabase(app) : getDatabase(app, RTDB_URL);
   g.__ECHANJ_ADMIN_RTDB__ = instance;
   return instance;
@@ -75,7 +82,10 @@ function escapeHtml(str) {
 
 function showToast(message, type = "success") {
   const toastEl = document.getElementById("ep-admin-toast");
-  if (!toastEl) return;
+  if (!toastEl) {
+    window.alert(message);
+    return;
+  }
 
   toastEl.textContent = message;
   toastEl.className = `ep-admin-toast ${type === "error" ? "is-error" : "is-success"}`;
@@ -84,7 +94,7 @@ function showToast(message, type = "success") {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastEl.style.display = "none";
-  }, 4500);
+  }, 5000);
 }
 
 function getSelectedServices() {
@@ -282,14 +292,17 @@ function renderAdminAgents() {
     .join("");
 }
 
-async function handleFormSubmit(e) {
+async function handleSaveAgent(e) {
   if (e && typeof e.preventDefault === "function") {
     e.preventDefault();
   }
+  if (e && typeof e.stopPropagation === "function") {
+    e.stopPropagation();
+  }
+
+  if (isSaving) return false;
 
   const submitBtn = document.getElementById("ep-submit-agent-btn");
-  if (submitBtn && submitBtn.dataset.saving === "1") return false;
-
   const editId = document.getElementById("agent-edit-id")?.value.trim() || "";
   const fullName = document.getElementById("agent-fullname")?.value.trim() || "";
   const phone = document.getElementById("agent-phone")?.value.trim() || "";
@@ -321,10 +334,8 @@ async function handleFormSubmit(e) {
     updatedAt: Date.now()
   };
 
-  if (submitBtn) {
-    submitBtn.dataset.saving = "1";
-    submitBtn.disabled = true;
-  }
+  isSaving = true;
+  if (submitBtn) submitBtn.disabled = true;
 
   try {
     const db = resolveAdminRtdb();
@@ -347,19 +358,14 @@ async function handleFormSubmit(e) {
     const detail = err?.code || err?.message || "Verifye pèmisyon Firebase (rules) ou yo.";
     showToast(`Erè anrejistreman: ${detail}`, "error");
   } finally {
-    if (submitBtn) {
-      submitBtn.dataset.saving = "0";
-      submitBtn.disabled = false;
-    }
+    isSaving = false;
+    if (submitBtn) submitBtn.disabled = false;
   }
 
   return false;
 }
 
-async function handleCardAction(e) {
-  const btn = e.target.closest("[data-action]");
-  if (!btn) return;
-
+async function handleCardAction(btn) {
   const action = btn.dataset.action;
   const agentId = btn.dataset.id;
   if (!agentId) return;
@@ -436,48 +442,57 @@ function attachDatabaseListener(db) {
   );
 }
 
-function initAdminFieldAgents() {
-  if (initialized) return;
-  initialized = true;
-
-  const formEl = document.getElementById("ep-agent-form");
-  const submitBtnEl = document.getElementById("ep-submit-agent-btn");
-
-  if (formEl) {
-    formEl.setAttribute("action", "javascript:void(0)");
-    formEl.addEventListener("submit", handleFormSubmit);
+// Event delegation sou document pou bouton anrejistreman toujou mache menm si DOM la chanje
+document.addEventListener("click", (e) => {
+  const submitBtn = e.target.closest("#ep-submit-agent-btn");
+  if (submitBtn) {
+    e.preventDefault();
+    handleSaveAgent(e);
+    return;
   }
 
-  if (submitBtnEl) {
-    submitBtnEl.setAttribute("type", "button");
-    submitBtnEl.addEventListener("click", handleFormSubmit);
+  const cancelBtn = e.target.closest("#ep-cancel-edit-btn");
+  if (cancelBtn) {
+    e.preventDefault();
+    resetAgentForm();
+    return;
   }
 
-  document.getElementById("ep-cancel-edit-btn")?.addEventListener("click", resetAgentForm);
-  document.getElementById("ep-admin-reset-top")?.addEventListener("click", () => {
+  const resetTopBtn = e.target.closest("#ep-admin-reset-top");
+  if (resetTopBtn) {
+    e.preventDefault();
     resetAgentForm();
     document.getElementById("agent-fullname")?.focus();
-  });
+    return;
+  }
 
-  document.getElementById("ep-admin-search-input")?.addEventListener("input", (e) => {
+  const cardActionBtn = e.target.closest("#ep-admin-agents-list [data-action]");
+  if (cardActionBtn) {
+    e.preventDefault();
+    handleCardAction(cardActionBtn);
+  }
+});
+
+document.addEventListener("submit", (e) => {
+  if (e.target && e.target.id === "ep-agent-form") {
+    e.preventDefault();
+    handleSaveAgent(e);
+  }
+});
+
+document.addEventListener("input", (e) => {
+  if (e.target && e.target.id === "ep-admin-search-input") {
     searchFilter = e.target.value || "";
     renderAdminAgents();
-  });
+  }
+});
 
-  document.getElementById("ep-admin-status-filter")?.addEventListener("change", (e) => {
+document.addEventListener("change", (e) => {
+  if (e.target && e.target.id === "ep-admin-status-filter") {
     statusFilter = e.target.value || "all";
     renderAdminAgents();
-  });
+  }
+});
 
-  document.getElementById("ep-admin-agents-list")?.addEventListener("click", handleCardAction);
-
-  attachDatabaseListener(resolveAdminRtdb());
-  setTimeout(() => attachDatabaseListener(resolveAdminRtdb()), 1200);
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initAdminFieldAgents);
-} else {
-  initAdminFieldAgents();
-}
-```[cite: 4]
+attachDatabaseListener(resolveAdminRtdb());
+setTimeout(() => attachDatabaseListener(resolveAdminRtdb()), 1200);
