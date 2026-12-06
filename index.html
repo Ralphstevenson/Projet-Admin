@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="./echanj.css">
     <link rel="stylesheet" href="./retre.css">
     <link rel="stylesheet" href="./admin-chat.css">
+    <link rel="stylesheet" href="./admin-field-agents.css">
 </head>
 <body>
 
@@ -522,6 +523,168 @@
                 <div id="ep-admin-chat-mount"></div>
             </section>
 
+            <!-- SEKSYON 6: AJAN TEREN -->
+            <section id="sec-ajan-teren" class="admin-section hidden" aria-label="Jesyon Ajan Teren">
+                <div class="dashboard-header">
+                    <h2>Jesyon Ajan Teren</h2>
+                    <p>Anrejistre, modifye, mete disponib/fèmen, aktive/dezaktive oswa efase ajan teren yo an tan reyèl.</p>
+                </div>
+
+                <div class="ep-admin-shell">
+                    <div id="ep-admin-toast" class="ep-admin-toast" role="status" aria-live="polite" style="display: none;"></div>
+
+                    <section class="ep-admin-stats" aria-label="Estatistik ajan teren">
+                        <div class="ep-stat-card">
+                            <span>Total Ajan</span>
+                            <strong id="stat-total-agents">0</strong>
+                        </div>
+                        <div class="ep-stat-card is-green">
+                            <span>Disponib Kounye a</span>
+                            <strong id="stat-online-agents">0</strong>
+                        </div>
+                        <div class="ep-stat-card is-amber">
+                            <span>Fèmen / Okipe</span>
+                            <strong id="stat-offline-agents">0</strong>
+                        </div>
+                        <div class="ep-stat-card is-muted">
+                            <span>Dezaktive</span>
+                            <strong id="stat-inactive-agents">0</strong>
+                        </div>
+                    </section>
+
+                    <div class="ep-admin-grid">
+                        <section class="ep-admin-panel">
+                            <div class="ep-panel-head">
+                                <h3 id="ep-form-title"><i class="fas fa-user-plus"></i> Anrejistre Yon Ajan Teren</h3>
+                                <span id="ep-edit-badge" class="ep-edit-badge" style="display: none;">Mòd Modifikasyon</span>
+                            </div>
+
+                            <form id="ep-agent-form" novalidate>
+                                <input type="hidden" id="agent-edit-id" value="">
+
+                                <div class="ep-field-group">
+                                    <label for="agent-fullname">Non Konplè Ajan an *</label>
+                                    <input type="text" id="agent-fullname" placeholder="Eg: Jean Baptiste" required>
+                                </div>
+
+                                <div class="ep-row-2">
+                                    <div class="ep-field-group">
+                                        <label for="agent-phone">Nimewo Telefòn *</label>
+                                        <input type="tel" id="agent-phone" placeholder="Eg: 34132015 oswa +50934132015" required>
+                                    </div>
+
+                                    <div class="ep-field-group">
+                                        <label for="agent-whatsapp">Nimewo WhatsApp</label>
+                                        <input type="tel" id="agent-whatsapp" placeholder="Si diferan oswa menm nimewo">
+                                    </div>
+                                </div>
+
+                                <div class="ep-row-2">
+                                    <div class="ep-field-group">
+                                        <label for="agent-zone">Zòn / Komin / Vil *</label>
+                                        <input type="text" id="agent-zone" placeholder="Eg: Anse-d'Hainault" required>
+                                    </div>
+
+                                    <div class="ep-field-group">
+                                        <label for="agent-city">Depatman / Sektè</label>
+                                        <input type="text" id="agent-city" placeholder="Eg: Grand'Anse / Grandoit">
+                                    </div>
+                                </div>
+
+                                <div class="ep-field-group">
+                                    <label for="agent-address">Adrès Egzak / Repè</label>
+                                    <input type="text" id="agent-address" placeholder="Eg: Toupre mache santral / bò estasyon">
+                                </div>
+
+                                <div class="ep-field-group">
+                                    <label for="agent-hours">Orè Sèvis</label>
+                                    <input type="text" id="agent-hours" value="8h00 AM – 8h00 PM" placeholder="Eg: 8h00 AM – 8h00 PM">
+                                </div>
+
+                                <div class="ep-field-group">
+                                    <label>Sèvis Ajan an Bay</label>
+                                    <div class="ep-services-checks">
+                                        <label class="ep-check-chip">
+                                            <input type="checkbox" class="agent-service-cb" value="Minit Digicel" checked>
+                                            <span>Minit Digicel</span>
+                                        </label>
+                                        <label class="ep-check-chip">
+                                            <input type="checkbox" class="agent-service-cb" value="Minit Natcom" checked>
+                                            <span>Minit Natcom</span>
+                                        </label>
+                                        <label class="ep-check-chip">
+                                            <input type="checkbox" class="agent-service-cb" value="Plan Entènèt" checked>
+                                            <span>Plan Entènèt</span>
+                                        </label>
+                                        <label class="ep-check-chip">
+                                            <input type="checkbox" class="agent-service-cb" value="Rechaj Rapid">
+                                            <span>Rechaj Rapid</span>
+                                        </label>
+                                    </div>
+                                    <input type="text" id="agent-custom-services" placeholder="Lòt sèvis (separe pa vigil si plizyè)">
+                                </div>
+
+                                <div class="ep-row-2 ep-toggles-row">
+                                    <label class="ep-switch-box">
+                                        <input type="checkbox" id="agent-available" checked>
+                                        <div>
+                                            <strong>Disponib Kounye a</strong>
+                                            <small>Parèt vèt "Disponib" sou sit kliyan an</small>
+                                        </div>
+                                    </label>
+
+                                    <label class="ep-switch-box">
+                                        <input type="checkbox" id="agent-active" checked>
+                                        <div>
+                                            <strong>Kont Aktif</strong>
+                                            <small>Vizib nan lis kliyan Échanj Plus la</small>
+                                        </div>
+                                    </label>
+                                </div>
+
+                                <div class="ep-form-actions">
+                                    <button type="submit" id="ep-submit-agent-btn" class="ep-btn ep-btn-primary">
+                                        <i class="fas fa-floppy-disk"></i>
+                                        <span id="ep-submit-btn-text">Anrejistre Ajan an</span>
+                                    </button>
+
+                                    <button type="button" id="ep-cancel-edit-btn" class="ep-btn ep-btn-secondary" style="display: none;">
+                                        <i class="fas fa-xmark"></i> Anile Modifikasyon
+                                    </button>
+                                </div>
+                            </form>
+                        </section>
+
+                        <section class="ep-admin-panel">
+                            <div class="ep-panel-head">
+                                <h3><i class="fas fa-users-gear"></i> Lis Ajan Teren (<span id="ep-admin-list-count">0</span>)</h3>
+                                <button type="button" id="ep-admin-reset-top" class="ep-btn ep-btn-ghost">
+                                    <i class="fas fa-plus"></i> Nouvo Ajan
+                                </button>
+                            </div>
+
+                            <div class="ep-admin-toolbar">
+                                <div class="ep-admin-search">
+                                    <i class="fas fa-search"></i>
+                                    <input type="search" id="ep-admin-search-input" placeholder="Chèche non, zòn oswa telefòn...">
+                                </div>
+
+                                <select id="ep-admin-status-filter" class="ep-admin-select" aria-label="Filtre estati">
+                                    <option value="all">Tout Ajan</option>
+                                    <option value="available">Disponib</option>
+                                    <option value="unavailable">Fèmen</option>
+                                    <option value="inactive">Dezaktive</option>
+                                </select>
+                            </div>
+
+                            <div id="ep-admin-agents-list" class="ep-admin-cards" aria-live="polite">
+                                <div class="ep-admin-empty">Chajman ajan teren yo depi Firebase...</div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </section>
+
         </main>
 
         <nav class="bottom-nav">
@@ -545,6 +708,10 @@
                 <i class="fas fa-comments"></i>
                 <span>Chat</span>
             </button>
+            <button class="nav-item" data-target="sec-ajan-teren">
+                <i class="fas fa-user-shield"></i>
+                <span>Ajan Teren</span>
+            </button>
         </nav>
 
     </div>
@@ -554,5 +721,6 @@
     <script type="module" src="./echanj.js"></script>
     <script type="module" src="./retre.js"></script>
     <script type="module" src="./admin-chat.js"></script>
+    <script type="module" src="./admin-field-agents.js"></script>
 </body>
 </html>
