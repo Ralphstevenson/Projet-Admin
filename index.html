@@ -567,6 +567,22 @@
                                     <input type="text" id="agent-fullname" placeholder="Eg: Jean Baptiste" required>
                                 </div>
 
+                                <div class="ep-field-group">
+                                    <label for="agent-photo-url"><i class="fas fa-image"></i> Lyen Dirèk Foto Ajan an (URL)</label>
+                                    <div class="ep-photo-input-row">
+                                        <div class="ep-photo-preview-box" id="ep-photo-preview-box" title="Apèsi foto ajan an">
+                                            <img id="ep-photo-preview-img" src="" alt="Foto ajan" style="display: none;">
+                                            <i id="ep-photo-preview-icon" class="fas fa-user"></i>
+                                        </div>
+                                        <input
+                                            type="url"
+                                            id="agent-photo-url"
+                                            placeholder="Kole lyen foto dirèk la (https://...jpg / .png / .webp)"
+                                        >
+                                    </div>
+                                    <small class="ep-field-hint">Kole lyen dirèk imaj la — foto a ap parèt nan ti sèk la otomatikman.</small>
+                                </div>
+
                                 <div class="ep-row-2">
                                     <div class="ep-field-group">
                                         <label for="agent-phone">Nimewo Telefòn *</label>
@@ -724,6 +740,3 @@
     <script type="module" src="./admin-field-agents.js"></script>
 </body>
 </html>
-```[cite: 5]
-
-<FollowUp label="Èske w vle m verifye gwo JS panèl admin ou a (`script.js` / `onoff.js`) pou navigasyon onglet Ajan Teren an?" query="Wi, verifye navigasyon onglet sec-ajan-teren nan gwo JS mwen an."/>
