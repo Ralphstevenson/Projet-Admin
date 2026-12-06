@@ -12,14 +12,39 @@ import {
 const RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
 const AGENTS_PATH = "field_agents";
 
+let agentsCache = [];
+let searchFilter = "";
+let statusFilter = "all";
+let toastTimer = null;
+let initialized = false;
+let dbListenerUnsub = null;
+let boundDbInstance = null;
+
+function getGlobalScope() {
+  return typeof globalThis !== "undefined" ? globalThis : window;
+}
+
 function resolveAdminRtdb() {
-  const g = typeof globalThis !== "undefined" ? globalThis : window;
-  if (g.__ECHANJ_ADMIN_RTDB__) return g.__ECHANJ_ADMIN_RTDB__;
+  const g = getGlobalScope();
+
+  const directCandidates = [
+    g.__ECHANJ_ADMIN_RTDB__,
+    g.__ECHANJ_RTDB__,
+    g.adminDb,
+    g.rtdb,
+    g.db
+  ];
+
+  for (const cand of directCandidates) {
+    if (cand && typeof cand === "object" && typeof cand.ref !== "function") {
+      return cand;
+    }
+  }
 
   let app = null;
-  if (g.__ECHANJ_FIREBASE_APP__) {
+  if (g.__ECHANJ_FIREBASE_APP__ && typeof g.__ECHANJ_FIREBASE_APP__ === "object" && g.__ECHANJ_FIREBASE_APP__.options) {
     app = g.__ECHANJ_FIREBASE_APP__;
-  } else if (g.firebaseApp) {
+  } else if (g.firebaseApp && typeof g.firebaseApp === "object" && g.firebaseApp.options) {
     app = g.firebaseApp;
   } else if (getApps().length) {
     app = getApps()[0];
@@ -35,18 +60,10 @@ function resolveAdminRtdb() {
   }
 
   const hasUrl = Boolean(app.options && app.options.databaseURL);
-  const db = hasUrl ? getDatabase(app) : getDatabase(app, RTDB_URL);
-  g.__ECHANJ_ADMIN_RTDB__ = db;
-  return db;
+  const instance = hasUrl ? getDatabase(app) : getDatabase(app, RTDB_URL);
+  g.__ECHANJ_ADMIN_RTDB__ = instance;
+  return instance;
 }
-
-const db = resolveAdminRtdb();
-
-let agentsCache = [];
-let searchFilter = "";
-let statusFilter = "all";
-let toastTimer = null;
-let initialized = false;
 
 function escapeHtml(str) {
   return String(str || "")
@@ -67,7 +84,7 @@ function showToast(message, type = "success") {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastEl.style.display = "none";
-  }, 4000);
+  }, 4500);
 }
 
 function getSelectedServices() {
@@ -266,11 +283,14 @@ function renderAdminAgents() {
 }
 
 async function handleFormSubmit(e) {
-  e.preventDefault();
+  if (e && typeof e.preventDefault === "function") {
+    e.preventDefault();
+  }
 
   const submitBtn = document.getElementById("ep-submit-agent-btn");
-  const editId = document.getElementById("agent-edit-id")?.value.trim() || "";
+  if (submitBtn && submitBtn.dataset.saving === "1") return false;
 
+  const editId = document.getElementById("agent-edit-id")?.value.trim() || "";
   const fullName = document.getElementById("agent-fullname")?.value.trim() || "";
   const phone = document.getElementById("agent-phone")?.value.trim() || "";
   const whatsapp = document.getElementById("agent-whatsapp")?.value.trim() || phone;
@@ -284,7 +304,7 @@ async function handleFormSubmit(e) {
 
   if (!fullName || !phone || !zone) {
     showToast("Tanpri ranpli Non konplè, Nimewo telefòn ak Zòn nan.", "error");
-    return;
+    return false;
   }
 
   const payload = {
@@ -301,9 +321,15 @@ async function handleFormSubmit(e) {
     updatedAt: Date.now()
   };
 
-  if (submitBtn) submitBtn.disabled = true;
+  if (submitBtn) {
+    submitBtn.dataset.saving = "1";
+    submitBtn.disabled = true;
+  }
 
   try {
+    const db = resolveAdminRtdb();
+    attachDatabaseListener(db);
+
     if (editId) {
       await update(ref(db, `${AGENTS_PATH}/${editId}`), payload);
       showToast(`Ajan "${fullName}" modifye avèk siksè!`);
@@ -318,10 +344,16 @@ async function handleFormSubmit(e) {
     resetAgentForm();
   } catch (err) {
     console.error("[Admin Field Agents] Save error:", err);
-    showToast("Erè lè w ap sove ajan an. Verifye règ Firebase (rules) ou yo.", "error");
+    const detail = err?.code || err?.message || "Verifye pèmisyon Firebase (rules) ou yo.";
+    showToast(`Erè anrejistreman: ${detail}`, "error");
   } finally {
-    if (submitBtn) submitBtn.disabled = false;
+    if (submitBtn) {
+      submitBtn.dataset.saving = "0";
+      submitBtn.disabled = false;
+    }
   }
+
+  return false;
 }
 
 async function handleCardAction(e) {
@@ -341,6 +373,9 @@ async function handleCardAction(e) {
   }
 
   try {
+    const db = resolveAdminRtdb();
+    attachDatabaseListener(db);
+
     if (action === "toggle-avail") {
       const nextAvail = agent.available === false;
       await update(ref(db, `${AGENTS_PATH}/${agentId}`), {
@@ -366,15 +401,58 @@ async function handleCardAction(e) {
     }
   } catch (err) {
     console.error("[Admin Field Agents] Action error:", err);
-    showToast("Operasyon an pa t ka fèt. Verifye pèmisyon Firebase ou.", "error");
+    const detail = err?.code || err?.message || "Verifye pèmisyon Firebase ou.";
+    showToast(`Operasyon echwe: ${detail}`, "error");
   }
+}
+
+function attachDatabaseListener(db) {
+  if (!db || boundDbInstance === db) return;
+  boundDbInstance = db;
+
+  if (typeof dbListenerUnsub === "function") {
+    dbListenerUnsub();
+    dbListenerUnsub = null;
+  }
+
+  dbListenerUnsub = onValue(
+    ref(db, AGENTS_PATH),
+    (snapshot) => {
+      const val = snapshot.exists() ? snapshot.val() || {} : {};
+      agentsCache = Object.entries(val)
+        .map(([id, data]) => ({ id, ...(data || {}) }))
+        .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+
+      updateStats(agentsCache);
+      renderAdminAgents();
+    },
+    (error) => {
+      console.error("[Admin Field Agents] Read error:", error);
+      const listEl = document.getElementById("ep-admin-agents-list");
+      if (listEl) {
+        listEl.innerHTML = `<div class="ep-admin-empty">Pa ka li ajan teren yo nan Firebase (${escapeHtml(error?.code || "permission/network")}).</div>`;
+      }
+    }
+  );
 }
 
 function initAdminFieldAgents() {
   if (initialized) return;
   initialized = true;
 
-  document.getElementById("ep-agent-form")?.addEventListener("submit", handleFormSubmit);
+  const formEl = document.getElementById("ep-agent-form");
+  const submitBtnEl = document.getElementById("ep-submit-agent-btn");
+
+  if (formEl) {
+    formEl.setAttribute("action", "javascript:void(0)");
+    formEl.addEventListener("submit", handleFormSubmit);
+  }
+
+  if (submitBtnEl) {
+    submitBtnEl.setAttribute("type", "button");
+    submitBtnEl.addEventListener("click", handleFormSubmit);
+  }
+
   document.getElementById("ep-cancel-edit-btn")?.addEventListener("click", resetAgentForm);
   document.getElementById("ep-admin-reset-top")?.addEventListener("click", () => {
     resetAgentForm();
@@ -393,25 +471,8 @@ function initAdminFieldAgents() {
 
   document.getElementById("ep-admin-agents-list")?.addEventListener("click", handleCardAction);
 
-  onValue(
-    ref(db, AGENTS_PATH),
-    (snapshot) => {
-      const val = snapshot.exists() ? snapshot.val() || {} : {};
-      agentsCache = Object.entries(val)
-        .map(([id, data]) => ({ id, ...(data || {}) }))
-        .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
-
-      updateStats(agentsCache);
-      renderAdminAgents();
-    },
-    (error) => {
-      console.error("[Admin Field Agents] Read error:", error);
-      const listEl = document.getElementById("ep-admin-agents-list");
-      if (listEl) {
-        listEl.innerHTML = `<div class="ep-admin-empty">Pa ka li ajan teren yo nan Firebase. Verifye koneksyon oswa règ yo.</div>`;
-      }
-    }
-  );
+  attachDatabaseListener(resolveAdminRtdb());
+  setTimeout(() => attachDatabaseListener(resolveAdminRtdb()), 1200);
 }
 
 if (document.readyState === "loading") {
@@ -419,3 +480,4 @@ if (document.readyState === "loading") {
 } else {
   initAdminFieldAgents();
 }
+```[cite: 4]
