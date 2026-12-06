@@ -1,534 +1,561 @@
 /* =========================================================
    ÉCHANJ PLUS — CSS SEKSYON AJAN TEREN (#sec-ajan-teren)
-========================================================= */[span_1](start_span)[span_1](end_span)
+========================================================= */
+
+#sec-ajan-teren .ep-admin-shell,
+#sec-ajan-teren .ep-admin-shell *,
+#sec-ajan-teren .ep-admin-shell *::before,
+#sec-ajan-teren .ep-admin-shell *::after {
+  box-sizing: border-box !important;
+}
 
 #sec-ajan-teren .ep-admin-shell {
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  color: #eaf2ff;
-}[span_2](start_span)[span_2](end_span)
+  width: 100% !important;
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+  padding: 0 4px 24px !important;
+  color: #eaf2ff !important;
+}
 
 /* Notifikasyon / Toast */
 #sec-ajan-teren .ep-admin-toast {
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  border-radius: 14px;
-  font-size: 13px;
-  font-weight: 700;
-  border: 1px solid transparent;
-}[span_3](start_span)[span_3](end_span)
+  margin-bottom: 14px !important;
+  padding: 12px 15px !important;
+  border-radius: 14px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  border: 1px solid transparent !important;
+}
 
 #sec-ajan-teren .ep-admin-toast.is-success {
-  background: rgba(0, 230, 118, 0.14);
-  border-color: rgba(0, 230, 118, 0.42);
-  color: #7bffbe;
-}[span_4](start_span)[span_4](end_span)
+  background: rgba(0, 230, 118, 0.16) !important;
+  border-color: rgba(0, 230, 118, 0.45) !important;
+  color: #7bffbe !important;
+}
 
 #sec-ajan-teren .ep-admin-toast.is-error {
-  background: rgba(255, 82, 82, 0.16);
-  border-color: rgba(255, 82, 82, 0.45);
-  color: #ff9c9c;
-}[span_5](start_span)[span_5](end_span)
+  background: rgba(255, 82, 82, 0.18) !important;
+  border-color: rgba(255, 82, 82, 0.48) !important;
+  color: #ff9c9c !important;
+}
 
 /* 4 Kat Estatistik */
 #sec-ajan-teren .ep-admin-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
-}[span_6](start_span)[span_6](end_span)
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-bottom: 16px !important;
+}
 
 #sec-ajan-teren .ep-stat-card {
-  padding: 15px 16px;
-  background: rgba(7, 27, 59, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 18px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
-}[span_7](start_span)[span_7](end_span)
+  padding: 13px 14px !important;
+  background: rgba(7, 27, 59, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25) !important;
+}
 
 #sec-ajan-teren .ep-stat-card span {
-  display: block;
-  font-size: 12px;
-  color: #9cb3d3;
-  font-weight: 600;
-}[span_8](start_span)[span_8](end_span)
+  display: block !important;
+  font-size: 11.5px !important;
+  color: #a4bad8 !important;
+  font-weight: 600 !important;
+}
 
 #sec-ajan-teren .ep-stat-card strong {
-  display: block;
-  margin-top: 6px;
-  font-size: 24px;
-  font-weight: 900;
-  color: #ffffff;
-}[span_9](start_span)[span_9](end_span)
+  display: block !important;
+  margin-top: 5px !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  color: #ffffff !important;
+}
 
 #sec-ajan-teren .ep-stat-card.is-green strong {
-  color: #00e676;
-}[span_10](start_span)[span_10](end_span)
+  color: #00e676 !important;
+}
 
 #sec-ajan-teren .ep-stat-card.is-amber strong {
-  color: #ffd166;
-}[span_11](start_span)[span_11](end_span)
+  color: #ffd166 !important;
+}
 
 #sec-ajan-teren .ep-stat-card.is-muted strong {
-  color: #ff8589;
-}[span_12](start_span)[span_12](end_span)
+  color: #ff8589 !important;
+}
 
 /* Gri Fòmilè + Lis Ajan yo */
 #sec-ajan-teren .ep-admin-grid {
-  display: grid;
-  grid-template-columns: minmax(330px, 440px) minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
-}[span_13](start_span)[span_13](end_span)
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 16px !important;
+  align-items: start !important;
+}
 
 #sec-ajan-teren .ep-admin-panel {
-  background: rgba(7, 27, 59, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 22px;
-  padding: 18px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
-}[span_14](start_span)[span_14](end_span)
+  width: 100% !important;
+  min-width: 0 !important;
+  background: rgba(7, 27, 59, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 20px !important;
+  padding: 16px !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3) !important;
+}
 
 #sec-ajan-teren .ep-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}[span_15](start_span)[span_15](end_span)
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-bottom: 14px !important;
+  padding-bottom: 10px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
 
 #sec-ajan-teren .ep-panel-head h3 {
-  font-size: 15.5px;
-  font-weight: 800;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}[span_16](start_span)[span_16](end_span)
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
 
 #sec-ajan-teren .ep-panel-head h3 i {
-  color: #00e676;
-}[span_17](start_span)[span_17](end_span)
+  color: #00e676 !important;
+}
 
 #sec-ajan-teren .ep-edit-badge {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 209, 102, 0.16);
-  border: 1px solid rgba(255, 209, 102, 0.4);
-  color: #ffd166;
-  font-size: 11px;
-  font-weight: 800;
-}[span_18](start_span)[span_18](end_span)
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 209, 102, 0.16) !important;
+  border: 1px solid rgba(255, 209, 102, 0.4) !important;
+  color: #ffd166 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+}
 
 /* Chan Fòmilè */
 #sec-ajan-teren .ep-field-group {
-  margin-bottom: 13px;
-}[span_19](start_span)[span_19](end_span)
+  margin-bottom: 13px !important;
+  min-width: 0 !important;
+}
 
 #sec-ajan-teren .ep-field-group label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #c8daf2;
-}[span_20](start_span)[span_20](end_span)
+  display: block !important;
+  margin-bottom: 6px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #cfe0f5 !important;
+}
 
 #sec-ajan-teren .ep-field-group input[type="text"],
 #sec-ajan-teren .ep-field-group input[type="url"],
 #sec-ajan-teren .ep-field-group input[type="tel"],
 #sec-ajan-teren .ep-field-group input[type="search"],
 #sec-ajan-teren .ep-admin-select {
-  width: 100%;
-  height: 42px;
-  padding: 0 13px;
-  background: rgba(3, 15, 36, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}[span_21](start_span)[span_21](end_span)
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 42px !important;
+  padding: 0 12px !important;
+  background: #04142e !important;
+  background-color: #04142e !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  outline: none !important;
+}
+
+#sec-ajan-teren .ep-field-group input::placeholder,
+#sec-ajan-teren .ep-admin-search input::placeholder {
+  color: #7f99be !important;
+  opacity: 1 !important;
+}
 
 #sec-ajan-teren .ep-field-group input:focus,
 #sec-ajan-teren .ep-admin-select:focus {
-  border-color: #00e676;
-  box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.12);
-}[span_22](start_span)[span_22](end_span)
+  border-color: #00e676 !important;
+  box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.14) !important;
+}
 
 /* Chan + Apèsi Foto Ajan Teren */
 #sec-ajan-teren .ep-photo-input-row {
-  display: flex;
-  align-items: center;
-  gap: 11px;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
 }
 
 #sec-ajan-teren .ep-photo-preview-box {
-  width: 50px;
-  height: 50px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: rgba(3, 15, 36, 0.92);
-  border: 2px solid rgba(0, 230, 118, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  color: #00e676;
-  font-size: 18px;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  background: #04142e !important;
+  border: 2px solid #00e676 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  color: #00e676 !important;
+  font-size: 18px !important;
 }
 
 #sec-ajan-teren .ep-photo-preview-box img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
 }
 
 #sec-ajan-teren .ep-photo-input-row input[type="url"] {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
 }
 
 #sec-ajan-teren .ep-field-hint {
-  display: block;
-  margin-top: 5px;
-  font-size: 11px;
-  color: #9ab2d2;
+  display: block !important;
+  margin-top: 5px !important;
+  font-size: 11px !important;
+  color: #9bb2d1 !important;
 }
 
 #sec-ajan-teren .ep-row-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}[span_23](start_span)[span_23](end_span)
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px !important;
+}
 
 /* Chips Sèvis */
 #sec-ajan-teren .ep-services-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 9px;
-}[span_24](start_span)[span_24](end_span)
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-bottom: 9px !important;
+}
 
 #sec-ajan-teren .ep-check-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
-  border-radius: 10px;
-  background: rgba(3, 15, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 12px;
-  font-weight: 600;
-  color: #dce9fa;
-  cursor: pointer;
-}[span_25](start_span)[span_25](end_span)
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  background: #04142e !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #e4effc !important;
+  cursor: pointer !important;
+}
 
 #sec-ajan-teren .ep-check-chip input {
-  accent-color: #00e676;
-}[span_26](start_span)[span_26](end_span)
+  accent-color: #00e676 !important;
+}
 
 /* Switch Disponib & Kont Aktif */
 #sec-ajan-teren .ep-toggles-row {
-  margin: 14px 0 16px;
-}[span_27](start_span)[span_27](end_span)
+  margin: 12px 0 14px !important;
+}
 
 #sec-ajan-teren .ep-switch-box {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 11px;
-  border-radius: 14px;
-  background: rgba(3, 15, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  cursor: pointer;
-}[span_28](start_span)[span_28](end_span)
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 9px !important;
+  padding: 11px !important;
+  border-radius: 14px !important;
+  background: #04142e !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  cursor: pointer !important;
+}
 
 #sec-ajan-teren .ep-switch-box input {
-  margin-top: 3px;
-  accent-color: #00e676;
-}[span_29](start_span)[span_29](end_span)
+  margin-top: 3px !important;
+  accent-color: #00e676 !important;
+}
 
 #sec-ajan-teren .ep-switch-box strong {
-  display: block;
-  font-size: 12.5px;
-  color: #ffffff;
-}[span_30](start_span)[span_30](end_span)
+  display: block !important;
+  font-size: 12.5px !important;
+  color: #ffffff !important;
+}
 
 #sec-ajan-teren .ep-switch-box small {
-  display: block;
-  font-size: 11px;
-  color: #9ab2d2;
-  margin-top: 2px;
-}[span_31](start_span)[span_31](end_span)
+  display: block !important;
+  font-size: 11px !important;
+  color: #9bb2d1 !important;
+  margin-top: 2px !important;
+}
 
 /* Bouton Fòmilè */
 #sec-ajan-teren .ep-form-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}[span_32](start_span)[span_32](end_span)
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+}
 
 #sec-ajan-teren .ep-btn {
-  height: 42px;
-  padding: 0 15px;
-  border-radius: 12px;
-  border: none;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  cursor: pointer;
-  transition: transform 0.18s ease, opacity 0.18s ease;
-}[span_33](start_span)[span_33](end_span)
-
-#sec-ajan-teren .ep-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-}[span_34](start_span)[span_34](end_span)
+  width: 100% !important;
+  height: 43px !important;
+  padding: 0 15px !important;
+  border-radius: 12px !important;
+  border: none !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  cursor: pointer !important;
+}
 
 #sec-ajan-teren .ep-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}[span_35](start_span)[span_35](end_span)
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+}
 
 #sec-ajan-teren .ep-btn-primary {
-  background: linear-gradient(135deg, #00e676, #00c464);
-  color: #03132f;
-}[span_36](start_span)[span_36](end_span)
+  background: linear-gradient(135deg, #00e676, #00c464) !important;
+  color: #03132f !important;
+}
 
 #sec-ajan-teren .ep-btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-}[span_37](start_span)[span_37](end_span)
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
 
 #sec-ajan-teren .ep-btn-ghost {
-  height: 36px;
-  padding: 0 12px;
-  font-size: 12px;
-  background: rgba(0, 230, 118, 0.14);
-  color: #00e676;
-  border: 1px solid rgba(0, 230, 118, 0.35);
-}[span_38](start_span)[span_38](end_span)
+  width: auto !important;
+  height: 35px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  background: rgba(0, 230, 118, 0.15) !important;
+  color: #00e676 !important;
+  border: 1px solid rgba(0, 230, 118, 0.35) !important;
+}
 
 /* Rechèch ak Filtè Lis Admin */
 #sec-ajan-teren .ep-admin-toolbar {
-  display: grid;
-  grid-template-columns: 1fr 165px;
-  gap: 10px;
-  margin-bottom: 14px;
-}[span_39](start_span)[span_39](end_span)
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px !important;
+  margin-bottom: 14px !important;
+}
 
 #sec-ajan-teren .ep-admin-search {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 42px;
-  padding: 0 13px;
-  background: rgba(3, 15, 36, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-}[span_40](start_span)[span_40](end_span)
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  height: 42px !important;
+  padding: 0 12px !important;
+  background: #04142e !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 12px !important;
+  min-width: 0 !important;
+}
 
 #sec-ajan-teren .ep-admin-search i {
-  color: #00e676;
-}[span_41](start_span)[span_41](end_span)
+  color: #00e676 !important;
+}
 
 #sec-ajan-teren .ep-admin-search input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 13px;
-}[span_42](start_span)[span_42](end_span)
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  color: #ffffff !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+}
 
 /* Kat Chak Ajan nan Lis Admin */
 #sec-ajan-teren .ep-admin-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}[span_43](start_span)[span_43](end_span)
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
 
 #sec-ajan-teren .ep-admin-agent-card {
-  padding: 14px;
-  border-radius: 16px;
-  background: rgba(4, 18, 42, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}[span_44](start_span)[span_44](end_span)
+  padding: 14px !important;
+  border-radius: 16px !important;
+  background: #04142e !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
 
 #sec-ajan-teren .ep-admin-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}[span_45](start_span)[span_45](end_span)
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
 
 #sec-ajan-teren .ep-admin-card-identity {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-width: 0;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0 !important;
 }
 
 #sec-ajan-teren .ep-admin-agent-avatar {
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: rgba(0, 230, 118, 0.14);
-  border: 1.5px solid rgba(0, 230, 118, 0.4);
-  color: #00e676;
-  font-weight: 800;
-  font-size: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(0, 230, 118, 0.16) !important;
+  border: 1.5px solid #00e676 !important;
+  color: #00e676 !important;
+  font-weight: 800 !important;
+  font-size: 15px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
 }
 
 #sec-ajan-teren .ep-admin-agent-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
 }
 
 #sec-ajan-teren .ep-admin-card-top h3 {
-  font-size: 15px;
-  font-weight: 800;
-  color: #ffffff;
-}[span_46](start_span)[span_46](end_span)
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+}
 
 #sec-ajan-teren .ep-admin-card-sub {
-  font-size: 12px;
-  color: #9fb6d6;
-  margin-top: 3px;
-}[span_47](start_span)[span_47](end_span)
+  font-size: 12px !important;
+  color: #a4bad8 !important;
+  margin-top: 3px !important;
+}
 
 #sec-ajan-teren .ep-admin-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}[span_48](start_span)[span_48](end_span)
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
 
 #sec-ajan-teren .ep-pill {
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 800;
-}[span_49](start_span)[span_49](end_span)
+  padding: 4px 9px !important;
+  border-radius: 999px !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+}
 
 #sec-ajan-teren .ep-pill.is-online {
-  background: rgba(0, 230, 118, 0.15);
-  color: #00e676;
-  border: 1px solid rgba(0, 230, 118, 0.35);
-}[span_50](start_span)[span_50](end_span)
+  background: rgba(0, 230, 118, 0.16) !important;
+  color: #00e676 !important;
+  border: 1px solid rgba(0, 230, 118, 0.35) !important;
+}
 
 #sec-ajan-teren .ep-pill.is-offline {
-  background: rgba(255, 209, 102, 0.15);
-  color: #ffd166;
-  border: 1px solid rgba(255, 209, 102, 0.35);
-}[span_51](start_span)[span_51](end_span)
+  background: rgba(255, 209, 102, 0.16) !important;
+  color: #ffd166 !important;
+  border: 1px solid rgba(255, 209, 102, 0.35) !important;
+}
 
 #sec-ajan-teren .ep-pill.is-inactive {
-  background: rgba(255, 82, 82, 0.15);
-  color: #ff8a8a;
-  border: 1px solid rgba(255, 82, 82, 0.35);
-}[span_52](start_span)[span_52](end_span)
+  background: rgba(255, 82, 82, 0.16) !important;
+  color: #ff8a8a !important;
+  border: 1px solid rgba(255, 82, 82, 0.35) !important;
+}
 
 #sec-ajan-teren .ep-admin-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 10px;
-  font-size: 12px;
-  color: #cfe0f5;
-}[span_53](start_span)[span_53](end_span)
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  margin-top: 10px !important;
+  font-size: 12px !important;
+  color: #d4e4f7 !important;
+}
 
 #sec-ajan-teren .ep-admin-card-services {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}[span_54](start_span)[span_54](end_span)
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin-top: 10px !important;
+}
 
 #sec-ajan-teren .ep-admin-tag {
-  padding: 3px 8px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.07);
-  color: #c5d9f2;
-  font-size: 11px;
-  font-weight: 600;
-}[span_55](start_span)[span_55](end_span)
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #cce0f7 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
 
 #sec-ajan-teren .ep-admin-card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 11px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}[span_56](start_span)[span_56](end_span)
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-top: 12px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
 
 #sec-ajan-teren .ep-mini-btn {
-  height: 33px;
-  padding: 0 11px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.07);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}[span_57](start_span)[span_57](end_span)
-
-#sec-ajan-teren .ep-mini-btn:hover {
-  border-color: #00e676;
-}[span_58](start_span)[span_58](end_span)
+  height: 33px !important;
+  padding: 0 11px !important;
+  border-radius: 9px !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  font-family: inherit !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  cursor: pointer !important;
+}
 
 #sec-ajan-teren .ep-mini-btn.is-danger {
-  color: #ff8f8f;
-  border-color: rgba(255, 82, 82, 0.35);
-  background: rgba(255, 82, 82, 0.1);
-}[span_59](start_span)[span_59](end_span)
+  color: #ff8f8f !important;
+  border-color: rgba(255, 82, 82, 0.35) !important;
+  background: rgba(255, 82, 82, 0.12) !important;
+}
 
 #sec-ajan-teren .ep-admin-empty {
-  padding: 28px 14px;
-  text-align: center;
-  color: #9ab2d2;
-  font-size: 13px;
-}[span_60](start_span)[span_60](end_span)
+  padding: 24px 12px !important;
+  text-align: center !important;
+  color: #a4bad8 !important;
+  font-size: 13px !important;
+}
 
-@media (max-width: 900px) {
+@media (min-width: 640px) {
+  #sec-ajan-teren .ep-admin-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  #sec-ajan-teren .ep-row-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  #sec-ajan-teren .ep-admin-toolbar {
+    grid-template-columns: minmax(0, 1fr) 170px !important;
+  }
+
+  #sec-ajan-teren .ep-btn {
+    width: auto !important;
+  }
+}
+
+@media (min-width: 900px) {
   #sec-ajan-teren .ep-admin-grid {
-    grid-template-columns: 1fr;
-  }[span_61](start_span)[span_61](end_span)
-
-  #sec-ajan-teren .ep-admin-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }[span_62](start_span)[span_62](end_span)
-}[span_63](start_span)[span_63](end_span)
-
-@media (max-width: 520px) {
-  #sec-ajan-teren .ep-row-2,
-  #sec-ajan-teren .ep-admin-toolbar,
-  #sec-ajan-teren .ep-admin-stats {
-    grid-template-columns: 1fr;
-  }[span_64](start_span)[span_64](end_span)
-}[span_65](start_span)[span_65](end_span)
+    grid-template-columns: minmax(340px, 430px) minmax(0, 1fr) !important;
+  }
+}
