@@ -8,15 +8,50 @@ import {
   remove
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
+const FALLBACK_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAjK6EPlokkARHnakMaDRjqRzN-yQqlayU",
+  authDomain: "echanj-plus.firebaseapp.com",
+  databaseURL: "https://echanj-plus-default-rtdb.firebaseio.com",
+  projectId: "echanj-plus",
+  storageBucket: "echanj-plus.firebasestorage.app",
+  messagingSenderId: "117332306453",
+  appId: "1:117332306453:web:41d04226aa15ca5c3fbc1c",
+  measurementId: "G-LPGLMCR7HP"
+};
+
 function resolveApp() {
-  if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
-  if (getApps().length) return getApp();
-  return initializeApp(window.__ECHANJ_FIREBASE_CONFIG__ || {});
+  if (typeof window !== "undefined" && window.__ECHANJ_FIREBASE_APP__) {
+    return window.__ECHANJ_FIREBASE_APP__;
+  }
+  if (getApps().length) {
+    return getApp();
+  }
+  const cfg =
+    (typeof window !== "undefined" && window.__ECHANJ_FIREBASE_CONFIG__ && window.__ECHANJ_FIREBASE_CONFIG__.databaseURL)
+      ? window.__ECHANJ_FIREBASE_CONFIG__
+      : FALLBACK_FIREBASE_CONFIG;
+  return initializeApp(cfg);
+}
+
+function resolveRtdb(appInstance) {
+  if (typeof window !== "undefined" && window.__ECHANJ_RTDB__) {
+    return window.__ECHANJ_RTDB__;
+  }
+  const dbUrl =
+    appInstance?.options?.databaseURL ||
+    (typeof window !== "undefined" && window.__ECHANJ_FIREBASE_CONFIG__?.databaseURL) ||
+    FALLBACK_FIREBASE_CONFIG.databaseURL;
+
+  const dbInstance = dbUrl ? getDatabase(appInstance, dbUrl) : getDatabase(appInstance);
+  if (typeof window !== "undefined") {
+    window.__ECHANJ_RTDB__ = dbInstance;
+  }
+  return dbInstance;
 }
 
 const app = resolveApp();
 const auth = getAuth(app);
-const rtdb = getDatabase(app);
+const rtdb = resolveRtdb(app);
 
 let allWithdrawals = [];
 let usersProfileMap = {};
@@ -26,6 +61,7 @@ let currentSearch = "";
 let processingDocId = null;
 let pendingRejectDocId = null;
 let isInitialized = false;
+let listenersStarted = false;
 
 function formatHtg(val) {
   const num = Number(val) || 0;
@@ -114,7 +150,7 @@ function buildUsersSummary() {
   const map = new Map();
 
   for (const item of allWithdrawals) {
-    const uid = item.uid || "unknown";
+    const uid = item.uid || item.userId || "unknown";
     const balance = getUserBalance(uid);
     if (!map.has(uid)) {
       map.set(uid, {
@@ -249,7 +285,7 @@ function renderSelectedUserDetailView() {
   usersViewEl.classList.add("hidden");
   detailViewEl.classList.remove("hidden");
 
-  const allUserItems = allWithdrawals.filter((tx) => (tx.uid || "unknown") === selectedUserUid);
+  const allUserItems = allWithdrawals.filter((tx) => (tx.uid || tx.userId || "unknown") === selectedUserUid);
 
   const userItems = allUserItems.filter((tx) => {
     if (!matchesStatusFilter(tx.status, currentFilter)) return false;
@@ -288,7 +324,7 @@ function renderSelectedUserDetailView() {
       const isPending = stInfo.cls === "status-pending";
       const busy = processingDocId === tx.id;
       const methodTitle = tx.method || String(tx.methodKey || "").toUpperCase() || "--";
-      const clientBalance = getUserBalance(tx.uid || "unknown");
+      const clientBalance = getUserBalance(tx.uid || tx.userId || "unknown");
 
       return `
         <div class="admin-tx-card ${stInfo.cls}" data-doc-id="${tx.id}">
@@ -305,7 +341,7 @@ function renderSelectedUserDetailView() {
             <div><span>Montan retrè:</span> <strong class="highlight-green">${formatHtg(tx.amount)}</strong></div>
             <div><span>Nimewo kont:</span> <strong>${tx.phone ? `+509 ${tx.phone}` : "--"}</strong></div>
             <div><span>Titulè kont:</span> <strong>${tx.receiver || "--"}</strong></div>
-            <div><span>Itilizatè UID:</span> <code>${tx.uid || "--"}</code></div>
+            <div><span>Itilizatè UID:</span> <code>${tx.uid || tx.userId || "--"}</code></div>
             ${tx.rejectReason ? `<div class="reject-note"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
           </div>
 
@@ -343,7 +379,7 @@ function renderRetreView() {
   updateStatsUI(usersList.length);
 
   if (selectedUserUid) {
-    const stillExists = allWithdrawals.some((t) => (t.uid || "unknown") === selectedUserUid);
+    const stillExists = allWithdrawals.some((t) => (t.uid || t.userId || "unknown") === selectedUserUid);
     if (!stillExists) {
       selectedUserUid = null;
       currentFilter = "all";
@@ -497,73 +533,90 @@ function listenToWithdrawalsRtdb() {
   );
 }
 
-function initAdminRetre() {
-  if (isInitialized) return;
-  isInitialized = true;
-
-  document.querySelectorAll("[data-retre-filter]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      currentFilter = btn.dataset.retreFilter || "all";
-      renderRetreView();
-    });
-  });
-
-  const searchInput = document.getElementById("admin-retre-search");
-  if (searchInput) {
-    searchInput.addEventListener("input", (e) => {
-      currentSearch = e.target.value.trim();
-      renderRetreView();
-    });
-  }
-
-  const usersViewEl = document.getElementById("admin-retre-users-view");
-  if (usersViewEl) {
-    usersViewEl.addEventListener("click", (e) => {
-      const card = e.target.closest("[data-open-retre-user]");
-      if (!card) return;
-      selectedUserUid = card.dataset.openRetreUser || null;
-      currentFilter = "all";
-      renderRetreView();
-    });
-  }
-
-  const backBtn = document.getElementById("btn-back-to-retre-users");
-  if (backBtn) {
-    backBtn.addEventListener("click", () => {
-      selectedUserUid = null;
-      currentFilter = "all";
-      renderRetreView();
-    });
-  }
-
-  const listEl = document.getElementById("admin-retre-list");
-  if (listEl) {
-    listEl.addEventListener("click", async (e) => {
-      const btn = e.target.closest("button[data-retre-action][data-id]");
-      if (!btn) return;
-      const action = btn.dataset.retreAction;
-      const docId = btn.dataset.id;
-      if (!docId || processingDocId) return;
-
-      if (action === "approve") await approveRetreRequest(docId);
-      if (action === "reject") openRejectRetreModal(docId);
-      if (action === "delete") await deleteRetreRequest(docId);
-    });
-  }
-
-  document.getElementById("btn-close-reject-retre")?.addEventListener("click", closeRejectRetreModal);
-  document.getElementById("btn-cancel-reject-retre")?.addEventListener("click", closeRejectRetreModal);
-  document.getElementById("btn-confirm-reject-retre")?.addEventListener("click", confirmRejectRetreRequest);
-
+function startDataListenersOnce() {
+  if (listenersStarted) return;
+  listenersStarted = true;
   listenToUsersProfiles();
   listenToWithdrawalsRtdb();
 }
 
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    initAdminRetre();
-  }
-});
-```
+function initAdminRetre() {
+  if (!isInitialized) {
+    isInitialized = true;
 
-<FollowUp label="Vle m ajoute yon alèt vizyèl lè montan retrè a pi gwo pase sòld kliyan an?" query="Wi, ajoute yon avètisman vizyèl nan seksyon retrè admin an lè montan retrè a depase sòld kliyan an."/>
+    document.querySelectorAll("[data-retre-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.retreFilter || "all";
+        renderRetreView();
+      });
+    });
+
+    const searchInput = document.getElementById("admin-retre-search");
+    if (searchInput) {
+      searchInput.addEventListener("input", (e) => {
+        currentSearch = e.target.value.trim();
+        renderRetreView();
+      });
+    }
+
+    const usersViewEl = document.getElementById("admin-retre-users-view");
+    if (usersViewEl) {
+      usersViewEl.addEventListener("click", (e) => {
+        const card = e.target.closest("[data-open-retre-user]");
+        if (!card) return;
+        selectedUserUid = card.dataset.openRetreUser || null;
+        currentFilter = "all";
+        renderRetreView();
+      });
+    }
+
+    const backBtn = document.getElementById("btn-back-to-retre-users");
+    if (backBtn) {
+      backBtn.addEventListener("click", () => {
+        selectedUserUid = null;
+        currentFilter = "all";
+        renderRetreView();
+      });
+    }
+
+    const listEl = document.getElementById("admin-retre-list");
+    if (listEl) {
+      listEl.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-retre-action][data-id]");
+        if (!btn) return;
+        const action = btn.dataset.retreAction;
+        const docId = btn.dataset.id;
+        if (!docId || processingDocId) return;
+
+        if (action === "approve") await approveRetreRequest(docId);
+        if (action === "reject") openRejectRetreModal(docId);
+        if (action === "delete") await deleteRetreRequest(docId);
+      });
+    }
+
+    document.getElementById("btn-close-reject-retre")?.addEventListener("click", closeRejectRetreModal);
+    document.getElementById("btn-cancel-reject-retre")?.addEventListener("click", closeRejectRetreModal);
+    document.getElementById("btn-confirm-reject-retre")?.addEventListener("click", confirmRejectRetreRequest);
+  }
+
+  startDataListenersOnce();
+  renderRetreView();
+}
+
+onAuthStateChanged(auth, () => {
+  initAdminRetre();
+});
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initAdminRetre);
+} else {
+  initAdminRetre();
+}
+```[cite: 7]
+
+### Verifye rapid sou ekran an
+
+1. Re-deplwaye oswa rechaje paj Admin Panel la (`Ctrl + Shift + R`).
+2. Si gen nenpòt erè wouj nan **Console** (`F12`), voye mesaj la pou m gade si l soti nan `withdrawals` oswa `users` nan baz done RTDB la.
+
+<FollowUp label="Vle m ajoute yon avètisman vizyèl lè montan retrè a depase sòld kliyan an?" query="Wi, ajoute yon avètisman vizyèl nan seksyon retrè admin an lè montan retrè a depase sòld kliyan an."/>
