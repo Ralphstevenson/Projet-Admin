@@ -752,8 +752,3 @@
   color: #ffffff;
 }
 ```[cite: 11]
-
-Sa ki chanje nan CSS la:
-* **Espasaj ak lonbraj amelyore** sou bwat estatistik yo, bwat rechèch/dat/estati yo, ak bouton `Ekspòte Rapò` a pou yo mache byen ak fon nwa **Echanj Plus** lan[cite: 9, 11].
-* **Pwoteksyon `.hidden`** (`display: none !important`) sou `.ist-clients-list.hidden`, `.ist-client-detail.hidden`, ak `.ist-modal-backdrop.hidden` pou evite okenn lòt règ CSS kenbe yo vizib lè yo pa dwe parèt[cite: 11].
-* **Eta `:hover`, `:focus`, ak `:disabled`** pi klè sou chan antre yo ak bouton aksyon tranzaksyon yo[cite: 11].
