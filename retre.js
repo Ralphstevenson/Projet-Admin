@@ -35,6 +35,13 @@ function formatHtg(val) {
   })} HTG`;
 }
 
+function getUserBalance(uid) {
+  const u = usersProfileMap[uid] || {};
+  const raw = u.balance ?? u.solde ?? u.walletBalance ?? 0;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : 0;
+}
+
 function getTimestampMs(ts) {
   if (!ts) return 0;
   if (typeof ts === "number") return ts;
@@ -108,11 +115,13 @@ function buildUsersSummary() {
 
   for (const item of allWithdrawals) {
     const uid = item.uid || "unknown";
+    const balance = getUserBalance(uid);
     if (!map.has(uid)) {
       map.set(uid, {
         uid,
         name: getUserDisplayName(uid, item.receiver, item.phone),
         subInfo: getUserSecondaryInfo(uid),
+        balance,
         totalCount: 0,
         pendingCount: 0,
         approvedCount: 0,
@@ -124,6 +133,7 @@ function buildUsersSummary() {
     }
 
     const entry = map.get(uid);
+    entry.balance = balance;
     const st = normalizeStatus(item.status);
     entry.totalCount += 1;
 
@@ -148,6 +158,8 @@ function buildUsersSummary() {
       u.uid,
       u.name,
       u.subInfo,
+      u.balance,
+      formatHtg(u.balance),
       ...u.items.flatMap((t) => [t.id, t.methodKey, t.method, t.phone, t.receiver, t.amount, t.status])
     ]
       .join(" ")
@@ -202,6 +214,10 @@ function renderUsersListView(usersList) {
               <span>${u.name}</span>
             </div>
             <div class="admin-user-sub">${u.subInfo || u.uid}</div>
+            <div class="admin-user-balance-line">
+              <span>Solde kont:</span>
+              <strong class="highlight-green">${formatHtg(u.balance)}</strong>
+            </div>
             <div class="admin-user-meta-chips">
               <span class="chip-total">Total: ${u.totalCount}</span>
               <span class="chip-pending">An atant: ${u.pendingCount}</span>
@@ -211,6 +227,7 @@ function renderUsersListView(usersList) {
           </div>
 
           <div class="admin-user-row-right">
+            <div class="admin-user-balance-badge">Solde: <strong>${formatHtg(u.balance)}</strong></div>
             ${u.pendingTotalAmount > 0 ? `<div class="admin-user-pending-amt">${formatHtg(u.pendingTotalAmount)}</div>` : ""}
             <span class="admin-open-user-link">
               Ouvri paj retrè <i class="fas fa-chevron-right"></i>
@@ -246,12 +263,17 @@ function renderSelectedUserDetailView() {
   if (bannerEl) {
     const uName = getUserDisplayName(selectedUserUid);
     const uSub = getUserSecondaryInfo(selectedUserUid);
+    const uBalance = getUserBalance(selectedUserUid);
     bannerEl.innerHTML = `
       <div>
         <strong>${uName}</strong>
         <div class="admin-user-sub">${uSub}</div>
+        <div class="admin-user-balance-line">Solde disponib: <strong class="highlight-green">${formatHtg(uBalance)}</strong></div>
       </div>
-      <span class="admin-user-tx-badge">${userItems.length} / ${allUserItems.length} demann</span>
+      <div class="admin-user-banner-right">
+        <span class="admin-user-balance-badge">Solde: <strong>${formatHtg(uBalance)}</strong></span>
+        <span class="admin-user-tx-badge">${userItems.length} / ${allUserItems.length} demann</span>
+      </div>
     `;
   }
 
@@ -266,6 +288,7 @@ function renderSelectedUserDetailView() {
       const isPending = stInfo.cls === "status-pending";
       const busy = processingDocId === tx.id;
       const methodTitle = tx.method || String(tx.methodKey || "").toUpperCase() || "--";
+      const clientBalance = getUserBalance(tx.uid || "unknown");
 
       return `
         <div class="admin-tx-card ${stInfo.cls}" data-doc-id="${tx.id}">
@@ -278,6 +301,7 @@ function renderSelectedUserDetailView() {
           </div>
 
           <div class="admin-tx-body">
+            <div><span>Solde aktyèl kliyan:</span> <strong class="highlight-green">${formatHtg(clientBalance)}</strong></div>
             <div><span>Montan retrè:</span> <strong class="highlight-green">${formatHtg(tx.amount)}</strong></div>
             <div><span>Nimewo kont:</span> <strong>${tx.phone ? `+509 ${tx.phone}` : "--"}</strong></div>
             <div><span>Titulè kont:</span> <strong>${tx.receiver || "--"}</strong></div>
@@ -540,3 +564,6 @@ onAuthStateChanged(auth, (user) => {
     initAdminRetre();
   }
 });
+```
+
+<FollowUp label="Vle m ajoute yon alèt vizyèl lè montan retrè a pi gwo pase sòld kliyan an?" query="Wi, ajoute yon avètisman vizyèl nan seksyon retrè admin an lè montan retrè a depase sòld kliyan an."/>
