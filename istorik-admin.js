@@ -1,4 +1,4 @@
-import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getApp, getApps } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   getDatabase,
@@ -9,8 +9,6 @@ import {
   remove,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-
-const RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
 
 let app = null;
 let auth = null;
@@ -34,6 +32,7 @@ let processingKey = null;
 let rejectContext = null;
 let uiBound = false;
 let dbListenersBound = false;
+let boundForUid = null;
 
 function resolveFirebaseInstances() {
   const g = typeof globalThis !== "undefined" ? globalThis : window;
@@ -45,33 +44,27 @@ function resolveFirebaseInstances() {
       app = g.firebaseApp;
     } else if (g.app && typeof g.app.options === "object") {
       app = g.app;
-    } else if (getApps().length) {
-      app = getApp();
-    } else if (g.__ECHANJ_FIREBASE_CONFIG__ && g.__ECHANJ_FIREBASE_CONFIG__.apiKey) {
-      app = initializeApp({
-        databaseURL: RTDB_URL,
-        ...g.__ECHANJ_FIREBASE_CONFIG__
-      });
-    } else if (g.firebaseConfig && g.firebaseConfig.apiKey) {
-      app = initializeApp({
-        databaseURL: RTDB_URL,
-        ...g.firebaseConfig
-      });
+    } else if (getApps().length > 0) {
+      try {
+        app = getApp();
+      } catch {
+        app = null;
+      }
     }
   }
 
   if (app && !auth) {
     try {
-      auth = getAuth(app);
+      auth = g.__ECHANJ_AUTH__ || getAuth(app);
     } catch {
       auth = null;
     }
   }
 
-  if (app && !rtdb) {
-    try {
-      rtdb = g.__ECHANJ_RTDB__ || getDatabase(app, RTDB_URL);
-    } catch {
+  if (!rtdb) {
+    if (g.__ECHANJ_RTDB__) {
+      rtdb = g.__ECHANJ_RTDB__;
+    } else if (app) {
       try {
         rtdb = getDatabase(app);
       } catch {
@@ -225,8 +218,6 @@ function getUsdtRawDirectionText(tx) {
     .trim();
 }
 
-// Nan depo.js: subType === "achte" vle di kliyan ap vann USDT bay sistèm nan (li voye TXID).
-// subType === "vann" vle di kliyan ap achte USDT nan sistèm nan (li voye ID peman MonCash/NatCash + adrès wallet resepsyon).
 function isClientSellingUsdtToSystem(tx) {
   if (tx?.txHash && !tx?.mobileMoneyTxId) return true;
   if (tx?.creditTarget === "echanj_plus_balance") return true;
@@ -304,9 +295,6 @@ function getUsdtChainTxHash(tx) {
   return tx?.txHash || tx?.hash || tx?.usdtTxId || "--";
 }
 
-// Priyorite verifikasyon pou admin:
-// - Lè kliyan vann bay sistèm nan: Hash TXID an premye + tout lòt enfòmasyon yo.
-// - Lè kliyan achte nan sistèm nan: ID tranzaksyon MonCash / NatCash an premye + adrès wallet resepsyon + tout lòt enfòmasyon yo.
 function renderUsdtSpecificFields(tx) {
   if (!isUsdtRecord(tx)) return "";
 
@@ -681,7 +669,7 @@ function renderClientsListView(clientsList, allRecords = []) {
       return;
     }
     if (!rtdb && !hasReceivedAnySnapshot) {
-      clientsView.innerHTML = `${summaryHtml}<div class="ist-empty-box">N ap konekte ak baz done Firebase la... Tcheke si w konekte ak kont admin lan.</div>`;
+      clientsView.innerHTML = `${summaryHtml}<div class="ist-empty-box">N ap tann koneksyon Firebase soti nan script.js...</div>`;
       return;
     }
     clientsView.innerHTML = `${summaryHtml}<div class="ist-empty-box">Pa gen okenn kliyan ki koresponn ak filtè sa yo oswa baz done a poko gen tranzaksyon.</div>`;
@@ -1190,10 +1178,15 @@ function exportFilteredReportCsv() {
   URL.revokeObjectURL(url);
 }
 
-function startDbListeners() {
+function startDbListeners(forceRebind = false) {
   resolveFirebaseInstances();
-  if (!rtdb || dbListenersBound) return;
+  if (!rtdb) return;
+
+  const currentUid = auth?.currentUser?.uid || "guest";
+  if (dbListenersBound && !forceRebind && boundForUid === currentUid) return;
+
   dbListenersBound = true;
+  boundForUid = currentUid;
   lastDbErrorMsg = "";
 
   const handleDbErr = (pathName, err) => {
@@ -1259,19 +1252,20 @@ function attachAuthWatcher() {
 
   authUnsubscribe = onAuthStateChanged(auth, (user) => {
     bindAdminIstorikUi();
+    startDbListeners(true);
+    renderAdminIstorik();
     if (user) {
-      startDbListeners();
-      renderAdminIstorik();
+      setTimeout(renderAdminIstorik, 120);
     }
   });
 }
 
 function pumpInit() {
   attachAuthWatcher();
-  startDbListeners();
+  startDbListeners(false);
   renderAdminIstorik();
 
-  if (dbListenersBound) {
+  if (dbListenersBound && hasReceivedAnySnapshot) {
     if (initRetryTimer) {
       clearInterval(initRetryTimer);
       initRetryTimer = null;
@@ -1356,6 +1350,11 @@ function bindAdminIstorikUi() {
   document.getElementById("btn-close-ist-reject")?.addEventListener("click", closeRejectModal);
   document.getElementById("btn-cancel-ist-reject")?.addEventListener("click", closeRejectModal);
   document.getElementById("btn-confirm-ist-reject")?.addEventListener("click", confirmRejectRecord);
+
+  document.querySelector('[data-target="sec-istorik"]')?.addEventListener("click", () => {
+    startDbListeners(false);
+    setTimeout(renderAdminIstorik, 50);
+  });
 
   pumpInit();
 }
