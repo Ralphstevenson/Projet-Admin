@@ -8,50 +8,15 @@ import {
   remove
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-const FALLBACK_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAjK6EPlokkARHnakMaDRjqRzN-yQqlayU",
-  authDomain: "echanj-plus.firebaseapp.com",
-  databaseURL: "https://echanj-plus-default-rtdb.firebaseio.com",
-  projectId: "echanj-plus",
-  storageBucket: "echanj-plus.firebasestorage.app",
-  messagingSenderId: "117332306453",
-  appId: "1:117332306453:web:41d04226aa15ca5c3fbc1c",
-  measurementId: "G-LPGLMCR7HP"
-};
-
 function resolveApp() {
-  if (typeof window !== "undefined" && window.__ECHANJ_FIREBASE_APP__) {
-    return window.__ECHANJ_FIREBASE_APP__;
-  }
-  if (getApps().length) {
-    return getApp();
-  }
-  const cfg =
-    (typeof window !== "undefined" && window.__ECHANJ_FIREBASE_CONFIG__ && window.__ECHANJ_FIREBASE_CONFIG__.databaseURL)
-      ? window.__ECHANJ_FIREBASE_CONFIG__
-      : FALLBACK_FIREBASE_CONFIG;
-  return initializeApp(cfg);
-}
-
-function resolveRtdb(appInstance) {
-  if (typeof window !== "undefined" && window.__ECHANJ_RTDB__) {
-    return window.__ECHANJ_RTDB__;
-  }
-  const dbUrl =
-    appInstance?.options?.databaseURL ||
-    (typeof window !== "undefined" && window.__ECHANJ_FIREBASE_CONFIG__?.databaseURL) ||
-    FALLBACK_FIREBASE_CONFIG.databaseURL;
-
-  const dbInstance = dbUrl ? getDatabase(appInstance, dbUrl) : getDatabase(appInstance);
-  if (typeof window !== "undefined") {
-    window.__ECHANJ_RTDB__ = dbInstance;
-  }
-  return dbInstance;
+  if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
+  if (getApps().length) return getApp();
+  return initializeApp(window.__ECHANJ_FIREBASE_CONFIG__ || {});
 }
 
 const app = resolveApp();
 const auth = getAuth(app);
-const rtdb = resolveRtdb(app);
+const rtdb = getDatabase(app);
 
 let allWithdrawals = [];
 let usersProfileMap = {};
@@ -59,9 +24,9 @@ let selectedUserUid = null;
 let currentFilter = "all"; // "all" | "pending" | "rejected" | "approved"
 let currentSearch = "";
 let processingDocId = null;
+let updatingBalanceUid = null;
 let pendingRejectDocId = null;
 let isInitialized = false;
-let listenersStarted = false;
 
 function formatHtg(val) {
   const num = Number(val) || 0;
@@ -150,7 +115,7 @@ function buildUsersSummary() {
   const map = new Map();
 
   for (const item of allWithdrawals) {
-    const uid = item.uid || item.userId || "unknown";
+    const uid = item.uid || "unknown";
     const balance = getUserBalance(uid);
     if (!map.has(uid)) {
       map.set(uid, {
@@ -226,6 +191,46 @@ function updateStatsUI(totalUsersCount) {
   if (elVolume) elVolume.textContent = formatHtg(pendingVolume);
 }
 
+async function editClientBalance(uid) {
+  if (!uid || uid === "unknown" || updatingBalanceUid) return;
+
+  const currentBal = getUserBalance(uid);
+  const clientName = getUserDisplayName(uid);
+  const inputStr = prompt(
+    `Balans aktyèl ${clientName} : ${formatHtg(currentBal)}\nAntre nouvo balans lan (an HTG) :`,
+    currentBal.toFixed(2)
+  );
+
+  if (inputStr === null) return;
+
+  const cleaned = String(inputStr).replace(/,/g, ".").replace(/htg/gi, "").trim();
+  const nextBalance = Number(cleaned);
+
+  if (!cleaned || !Number.isFinite(nextBalance) || nextBalance < 0) {
+    alert("Tanpri antre yon montan balans ki valab (0 oswa plis).");
+    return;
+  }
+
+  const roundedBalance = Number(nextBalance.toFixed(2));
+  updatingBalanceUid = uid;
+  renderRetreView();
+
+  try {
+    await update(ref(rtdb, `users/${uid}`), {
+      balance: roundedBalance,
+      balanceUpdatedAt: Date.now(),
+      balanceUpdatedBy: auth.currentUser?.uid || "admin"
+    });
+    alert(`Balans ${clientName} mete sou ${formatHtg(roundedBalance)}.`);
+  } catch (err) {
+    console.error("Erè mizajou balans kliyan:", err);
+    alert("Pa t kapab modifye balans lan: " + err.message);
+  } finally {
+    updatingBalanceUid = null;
+    renderRetreView();
+  }
+}
+
 function renderUsersListView(usersList) {
   const usersViewEl = document.getElementById("admin-retre-users-view");
   const detailViewEl = document.getElementById("admin-retre-user-detail-view");
@@ -242,8 +247,9 @@ function renderUsersListView(usersList) {
   usersViewEl.innerHTML = usersList
     .map((u) => {
       const hasPending = u.pendingCount > 0;
+      const busyBal = updatingBalanceUid === u.uid;
       return `
-        <button type="button" class="admin-user-row-card ${hasPending ? "has-pending" : ""}" data-open-retre-user="${u.uid}">
+        <div class="admin-user-row-card ${hasPending ? "has-pending" : ""}" data-open-retre-user="${u.uid}">
           <div class="admin-user-row-main">
             <div class="admin-user-name">
               <i class="fas fa-user-circle"></i>
@@ -253,6 +259,9 @@ function renderUsersListView(usersList) {
             <div class="admin-user-balance-line">
               <span>Solde kont:</span>
               <strong class="highlight-green">${formatHtg(u.balance)}</strong>
+              <button type="button" class="btn-edit-balance-minit" data-edit-balance-uid="${u.uid}" ${busyBal ? "disabled" : ""}>
+                ${busyBal ? "N ap sove..." : "Modifye Balans"}
+              </button>
             </div>
             <div class="admin-user-meta-chips">
               <span class="chip-total">Total: ${u.totalCount}</span>
@@ -269,7 +278,7 @@ function renderUsersListView(usersList) {
               Ouvri paj retrè <i class="fas fa-chevron-right"></i>
             </span>
           </div>
-        </button>
+        </div>
       `;
     })
     .join("");
@@ -285,7 +294,7 @@ function renderSelectedUserDetailView() {
   usersViewEl.classList.add("hidden");
   detailViewEl.classList.remove("hidden");
 
-  const allUserItems = allWithdrawals.filter((tx) => (tx.uid || tx.userId || "unknown") === selectedUserUid);
+  const allUserItems = allWithdrawals.filter((tx) => (tx.uid || "unknown") === selectedUserUid);
 
   const userItems = allUserItems.filter((tx) => {
     if (!matchesStatusFilter(tx.status, currentFilter)) return false;
@@ -300,11 +309,18 @@ function renderSelectedUserDetailView() {
     const uName = getUserDisplayName(selectedUserUid);
     const uSub = getUserSecondaryInfo(selectedUserUid);
     const uBalance = getUserBalance(selectedUserUid);
+    const busyBal = updatingBalanceUid === selectedUserUid;
     bannerEl.innerHTML = `
       <div>
         <strong>${uName}</strong>
         <div class="admin-user-sub">${uSub}</div>
-        <div class="admin-user-balance-line">Solde disponib: <strong class="highlight-green">${formatHtg(uBalance)}</strong></div>
+        <div class="admin-user-balance-line">
+          <span>Solde disponib:</span>
+          <strong class="highlight-green">${formatHtg(uBalance)}</strong>
+          <button type="button" class="btn-edit-balance-minit" data-edit-balance-uid="${selectedUserUid}" ${busyBal ? "disabled" : ""}>
+            ${busyBal ? "N ap sove..." : "Modifye Balans"}
+          </button>
+        </div>
       </div>
       <div class="admin-user-banner-right">
         <span class="admin-user-balance-badge">Solde: <strong>${formatHtg(uBalance)}</strong></span>
@@ -323,8 +339,10 @@ function renderSelectedUserDetailView() {
       const stInfo = getStatusLabel(tx.status);
       const isPending = stInfo.cls === "status-pending";
       const busy = processingDocId === tx.id;
+      const clientUid = tx.uid || "unknown";
+      const busyBal = updatingBalanceUid === clientUid;
       const methodTitle = tx.method || String(tx.methodKey || "").toUpperCase() || "--";
-      const clientBalance = getUserBalance(tx.uid || tx.userId || "unknown");
+      const clientBalance = getUserBalance(clientUid);
 
       return `
         <div class="admin-tx-card ${stInfo.cls}" data-doc-id="${tx.id}">
@@ -337,11 +355,17 @@ function renderSelectedUserDetailView() {
           </div>
 
           <div class="admin-tx-body">
-            <div><span>Solde aktyèl kliyan:</span> <strong class="highlight-green">${formatHtg(clientBalance)}</strong></div>
+            <div>
+              <span>Solde aktyèl kliyan:</span>
+              <strong class="highlight-green">${formatHtg(clientBalance)}</strong>
+              <button type="button" class="btn-edit-balance-minit" data-edit-balance-uid="${clientUid}" ${busyBal ? "disabled" : ""}>
+                ${busyBal ? "N ap sove..." : "Modifye Balans"}
+              </button>
+            </div>
             <div><span>Montan retrè:</span> <strong class="highlight-green">${formatHtg(tx.amount)}</strong></div>
             <div><span>Nimewo kont:</span> <strong>${tx.phone ? `+509 ${tx.phone}` : "--"}</strong></div>
             <div><span>Titulè kont:</span> <strong>${tx.receiver || "--"}</strong></div>
-            <div><span>Itilizatè UID:</span> <code>${tx.uid || tx.userId || "--"}</code></div>
+            <div><span>Itilizatè UID:</span> <code>${tx.uid || "--"}</code></div>
             ${tx.rejectReason ? `<div class="reject-note"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
           </div>
 
@@ -379,7 +403,7 @@ function renderRetreView() {
   updateStatsUI(usersList.length);
 
   if (selectedUserUid) {
-    const stillExists = allWithdrawals.some((t) => (t.uid || t.userId || "unknown") === selectedUserUid);
+    const stillExists = allWithdrawals.some((t) => (t.uid || "unknown") === selectedUserUid);
     if (!stillExists) {
       selectedUserUid = null;
       currentFilter = "all";
@@ -533,90 +557,98 @@ function listenToWithdrawalsRtdb() {
   );
 }
 
-function startDataListenersOnce() {
-  if (listenersStarted) return;
-  listenersStarted = true;
+function initAdminRetre() {
+  if (isInitialized) return;
+  isInitialized = true;
+
+  document.querySelectorAll("[data-retre-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentFilter = btn.dataset.retreFilter || "all";
+      renderRetreView();
+    });
+  });
+
+  const searchInput = document.getElementById("admin-retre-search");
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      currentSearch = e.target.value.trim();
+      renderRetreView();
+    });
+  }
+
+  const usersViewEl = document.getElementById("admin-retre-users-view");
+  if (usersViewEl) {
+    usersViewEl.addEventListener("click", async (e) => {
+      const editBalBtn = e.target.closest("[data-edit-balance-uid]");
+      if (editBalBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        await editClientBalance(editBalBtn.dataset.editBalanceUid);
+        return;
+      }
+
+      const card = e.target.closest("[data-open-retre-user]");
+      if (!card) return;
+      selectedUserUid = card.dataset.openRetreUser || null;
+      currentFilter = "all";
+      renderRetreView();
+    });
+  }
+
+  const bannerEl = document.getElementById("admin-retre-selected-user-banner");
+  if (bannerEl) {
+    bannerEl.addEventListener("click", async (e) => {
+      const editBalBtn = e.target.closest("[data-edit-balance-uid]");
+      if (!editBalBtn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      await editClientBalance(editBalBtn.dataset.editBalanceUid);
+    });
+  }
+
+  const backBtn = document.getElementById("btn-back-to-retre-users");
+  if (backBtn) {
+    backBtn.addEventListener("click", () => {
+      selectedUserUid = null;
+      currentFilter = "all";
+      renderRetreView();
+    });
+  }
+
+  const listEl = document.getElementById("admin-retre-list");
+  if (listEl) {
+    listEl.addEventListener("click", async (e) => {
+      const editBalBtn = e.target.closest("[data-edit-balance-uid]");
+      if (editBalBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        await editClientBalance(editBalBtn.dataset.editBalanceUid);
+        return;
+      }
+
+      const btn = e.target.closest("button[data-retre-action][data-id]");
+      if (!btn) return;
+      const action = btn.dataset.retreAction;
+      const docId = btn.dataset.id;
+      if (!docId || processingDocId) return;
+
+      if (action === "approve") await approveRetreRequest(docId);
+      if (action === "reject") openRejectRetreModal(docId);
+      if (action === "delete") await deleteRetreRequest(docId);
+    });
+  }
+
+  document.getElementById("btn-close-reject-retre")?.addEventListener("click", closeRejectRetreModal);
+  document.getElementById("btn-cancel-reject-retre")?.addEventListener("click", closeRejectRetreModal);
+  document.getElementById("btn-confirm-reject-retre")?.addEventListener("click", confirmRejectRetreRequest);
+
   listenToUsersProfiles();
   listenToWithdrawalsRtdb();
 }
 
-function initAdminRetre() {
-  if (!isInitialized) {
-    isInitialized = true;
-
-    document.querySelectorAll("[data-retre-filter]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentFilter = btn.dataset.retreFilter || "all";
-        renderRetreView();
-      });
-    });
-
-    const searchInput = document.getElementById("admin-retre-search");
-    if (searchInput) {
-      searchInput.addEventListener("input", (e) => {
-        currentSearch = e.target.value.trim();
-        renderRetreView();
-      });
-    }
-
-    const usersViewEl = document.getElementById("admin-retre-users-view");
-    if (usersViewEl) {
-      usersViewEl.addEventListener("click", (e) => {
-        const card = e.target.closest("[data-open-retre-user]");
-        if (!card) return;
-        selectedUserUid = card.dataset.openRetreUser || null;
-        currentFilter = "all";
-        renderRetreView();
-      });
-    }
-
-    const backBtn = document.getElementById("btn-back-to-retre-users");
-    if (backBtn) {
-      backBtn.addEventListener("click", () => {
-        selectedUserUid = null;
-        currentFilter = "all";
-        renderRetreView();
-      });
-    }
-
-    const listEl = document.getElementById("admin-retre-list");
-    if (listEl) {
-      listEl.addEventListener("click", async (e) => {
-        const btn = e.target.closest("button[data-retre-action][data-id]");
-        if (!btn) return;
-        const action = btn.dataset.retreAction;
-        const docId = btn.dataset.id;
-        if (!docId || processingDocId) return;
-
-        if (action === "approve") await approveRetreRequest(docId);
-        if (action === "reject") openRejectRetreModal(docId);
-        if (action === "delete") await deleteRetreRequest(docId);
-      });
-    }
-
-    document.getElementById("btn-close-reject-retre")?.addEventListener("click", closeRejectRetreModal);
-    document.getElementById("btn-cancel-reject-retre")?.addEventListener("click", closeRejectRetreModal);
-    document.getElementById("btn-confirm-reject-retre")?.addEventListener("click", confirmRejectRetreRequest);
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    initAdminRetre();
   }
-
-  startDataListenersOnce();
-  renderRetreView();
-}
-
-onAuthStateChanged(auth, () => {
-  initAdminRetre();
 });
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initAdminRetre);
-} else {
-  initAdminRetre();
-}
-```[cite: 7]
-
-### Verifye rapid sou ekran an
-
-1. Re-deplwaye oswa rechaje paj Admin Panel la (`Ctrl + Shift + R`).
-2. Si gen nenpòt erè wouj nan **Console** (`F12`), voye mesaj la pou m gade si l soti nan `withdrawals` oswa `users` nan baz done RTDB la.
-
-<FollowUp label="Vle m ajoute yon avètisman vizyèl lè montan retrè a depase sòld kliyan an?" query="Wi, ajoute yon avètisman vizyèl nan seksyon retrè admin an lè montan retrè a depase sòld kliyan an."/>
+```[cite: 9]
