@@ -1,0 +1,450 @@
+/* =====================================================================
+   SIDEBAR & MENI LATERAL ADMIN (ECHANJ PLUS)
+   ===================================================================== */
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-sidebar-toggle,
+.btn-sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f8fafc;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.btn-sidebar-toggle:hover,
+.btn-sidebar-close:hover {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #34d399;
+}
+
+.btn-sidebar-toggle:active,
+.btn-sidebar-close:active {
+    transform: scale(0.96);
+}
+
+.admin-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(2px);
+    z-index: 990;
+    transition: opacity 0.2s ease;
+}
+
+.admin-sidebar-backdrop.hidden {
+    display: none !important;
+}
+
+.admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 265px;
+    max-width: 85vw;
+    background: linear-gradient(180deg, #0b1220 0%, #070c16 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 12px 0 32px rgba(0, 0, 0, 0.55);
+    z-index: 1000;
+    transform: translateX(-100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 12px;
+    gap: 14px;
+    overflow-y: auto;
+}
+
+.admin-sidebar.is-open {
+    transform: translateX(0);
+}
+
+.admin-sidebar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 4px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-sidebar-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #f1f5f9;
+}
+
+.admin-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sidebar-link {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.sidebar-link i {
+    width: 18px;
+    text-align: center;
+    font-size: 0.95rem;
+    opacity: 0.88;
+}
+
+.sidebar-link:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+}
+
+.sidebar-link.active {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: rgba(52, 211, 153, 0.35);
+    color: #34d399;
+    font-weight: 600;
+}
+
+/* =====================================================================
+   SEKSYON SANT KONTWÒL AJAN, BALANS, FWOD, NIMEWO MINIT & KADO
+   ===================================================================== */
+.agent-section {
+    display: grid;
+    gap: 18px;
+    padding: 12px 4px 28px;
+    max-width: 960px;
+    margin: 0 auto;
+    color: #f1f5f9;
+}
+
+.agent-section-header h2 {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.agent-section-header p,
+.agent-card-desc,
+.agent-muted {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.agent-card {
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 16px;
+    display: grid;
+    gap: 13px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.agent-fraud-card {
+    border-color: rgba(239, 68, 68, 0.22);
+}
+
+.agent-numbers-card {
+    border-color: rgba(59, 130, 246, 0.24);
+}
+
+.agent-gift-card {
+    border-color: rgba(168, 85, 247, 0.28);
+}
+
+.agent-card h3 {
+    margin: 0;
+    font-size: 1.06rem;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.agent-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.agent-pill {
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.3);
+    color: #34d399;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.agent-field-group {
+    display: grid;
+    gap: 6px;
+}
+
+.agent-field-group label {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #cbd5e1;
+}
+
+.agent-field-group input,
+.agent-field-group select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #090e1a;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.94rem;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.agent-field-group input:focus,
+.agent-field-group select:focus {
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+}
+
+.agent-numbers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+/* Lis tout kont kliyan yo */
+.agent-accounts-list {
+    display: grid;
+    gap: 8px;
+    max-height: 310px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.agent-accounts-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.agent-accounts-list::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.28);
+    border-radius: 999px;
+}
+
+.agent-account-item {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #090e1a;
+    color: #f8fafc;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+}
+
+.agent-account-item:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(15, 23, 42, 0.95);
+}
+
+.agent-account-item.is-selected {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+}
+
+.badge-active,
+.badge-blocked {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    vertical-align: middle;
+}
+
+.badge-active {
+    background: rgba(34, 197, 94, 0.16);
+    color: #4ade80;
+    border: 1px solid rgba(74, 222, 128, 0.28);
+}
+
+.badge-blocked {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+/* Panno kont itilizatè chwazi a */
+.agent-selected-panel {
+    margin-top: 4px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: rgba(9, 14, 26, 0.88);
+    display: grid;
+    gap: 12px;
+}
+
+.agent-selected-panel.hidden {
+    display: none !important;
+}
+
+.agent-selected-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.agent-selected-bal-box {
+    display: grid;
+    gap: 2px;
+    text-align: right;
+    font-size: 0.84rem;
+    color: #94a3b8;
+}
+
+.highlight-green {
+    color: #34d399;
+    font-size: 1.02rem;
+    font-weight: 700;
+}
+
+/* Bouton aksyon */
+.agent-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.agent-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    color: #ffffff;
+    transition: opacity 0.15s ease, transform 0.12s ease, filter 0.15s ease;
+}
+
+.agent-btn:hover:not(:disabled) {
+    filter: brightness(1.07);
+}
+
+.agent-btn:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.agent-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.agent-btn-add {
+    background: #10b981;
+    color: #04130d;
+}
+
+.agent-btn-sub {
+    background: #f59e0b;
+    color: #181003;
+}
+
+.agent-btn-set {
+    background: #3b82f6;
+    color: #ffffff;
+}
+
+.agent-btn-danger {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+.agent-btn-safe {
+    background: #16a34a;
+    color: #ffffff;
+}
+
+.agent-btn-gift {
+    background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+    color: #ffffff;
+}
+
+/* Mesaj estati */
+.agent-status-msg {
+    font-size: 0.88rem;
+    font-weight: 600;
+    min-height: 20px;
+    line-height: 1.4;
+}
+
+.agent-status-msg[data-state="success"] {
+    color: #4ade80;
+}
+
+.agent-status-msg[data-state="error"] {
+    color: #f87171;
+}
+
+@media (max-width: 600px) {
+    .agent-section {
+        padding: 10px 0 84px;
+    }
+
+    .agent-card {
+        padding: 14px;
+        border-radius: 13px;
+    }
+
+    .agent-actions-row .agent-btn {
+        flex: 1 1 auto;
+    }
+}
