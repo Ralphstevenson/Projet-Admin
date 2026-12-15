@@ -12,7 +12,8 @@
     <link rel="stylesheet" href="./retre.css">
     <link rel="stylesheet" href="./admin-chat.css">
     <link rel="stylesheet" href="./admin-field-agents.css">
-     <link rel="stylesheet" href="./istorik-admin.css">
+    <link rel="stylesheet" href="./istorik-admin.css">
+    <link rel="stylesheet" href="./agent-control.css">
 </head>
 <body>
 
@@ -53,13 +54,61 @@
     <div id="admin-panel" class="app-container hidden">
 
         <header class="top-header">
-            <div class="header-brand">
-                <h3>Echanj <span>Plus</span> <small>Admin</small></h3>
+            <div class="header-left">
+                <button type="button" id="btn-toggle-sidebar" class="btn-sidebar-toggle" title="Ouvri / Fèmen Meni Lateral" aria-label="Ouvri oswa fèmen sidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="header-brand">
+                    <h3>Echanj <span>Plus</span> <small>Admin</small></h3>
+                </div>
             </div>
+
             <button id="btn-logout" class="btn-logout-icon" title="Dekonekte">
                 <i class="fas fa-power-off"></i>
             </button>
         </header>
+
+        <!-- BACKDROP MOBIL POU SIDEBAR -->
+        <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop hidden"></div>
+
+        <!-- SIDEBAR ADMIN -->
+        <aside id="admin-sidebar" class="admin-sidebar" aria-label="Meni Lateral Admin">
+            <div class="admin-sidebar-head">
+                <span class="admin-sidebar-title">Meni Kontwòl</span>
+                <button type="button" id="btn-close-sidebar" class="btn-sidebar-close" aria-label="Fèmen sidebar">&times;</button>
+            </div>
+
+            <nav class="admin-sidebar-nav">
+                <button type="button" class="sidebar-link active" data-target="sec-akey">
+                    <i class="fas fa-home"></i>
+                    <span>Akèy &amp; Paramèt</span>
+                </button>
+                <button type="button" class="sidebar-link" data-target="sec-echanj">
+                    <i class="fas fa-sync-alt"></i>
+                    <span>Echanj Minit</span>
+                </button>
+                <button type="button" class="sidebar-link" data-target="sec-retre">
+                    <i class="fas fa-wallet"></i>
+                    <span>Demann Retrè</span>
+                </button>
+                <button type="button" class="sidebar-link" data-target="sec-istorik">
+                    <i class="fas fa-history"></i>
+                    <span>Istorik Tranzaksyon</span>
+                </button>
+                <button type="button" class="sidebar-link" data-target="sec-chat">
+                    <i class="fas fa-comments"></i>
+                    <span>Chat Asistans</span>
+                </button>
+                <button type="button" class="sidebar-link" data-target="sec-ajan-teren">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Ajan Teren</span>
+                </button>
+                <button type="button" class="sidebar-link" data-target="sec-sant-ajan">
+                    <i class="fas fa-coins"></i>
+                    <span>Balans, Fwod &amp; Kado</span>
+                </button>
+            </nav>
+        </aside>
 
         <main class="admin-main">
 
@@ -712,6 +761,198 @@
                 </div>
             </section>
 
+            <!-- SEKSYON 7: SANT KONTWÒL AJAN (BALANS, FWOD, NIMEWO MINIT & KADO JENERAL) -->
+            <section id="sec-sant-ajan" class="admin-section hidden" aria-label="Sant Kontwòl Ajan ak Sistèm">
+                <section id="agent-balance-gift-section" class="agent-section" aria-label="Sant Kontwòl Ajan ak Sistèm">
+                    <div class="agent-section-header">
+                        <h2>Sant Kontwòl Ajan &amp; Sistèm</h2>
+                        <p>Jere balans tout kont yo, bloke kont fwod, chanje nimewo minit sistèm lan, epi voye kado jeneral.</p>
+                    </div>
+
+                    <!-- =========================================================
+                         PATI 1: TOUT KONT KLIYAN & JESYON BALANS
+                         ========================================================= -->
+                    <div class="agent-card" id="agent-all-accounts-card">
+                        <div class="agent-card-top">
+                            <h3>1. Tout Kont Kliyan &amp; Jesyon Balans</h3>
+                            <span id="agent-total-users-badge" class="agent-pill">0 kont</span>
+                        </div>
+
+                        <div class="agent-field-group">
+                            <label for="agent-account-search">Chèche yon kont (non, telefòn oswa UID)</label>
+                            <input
+                                type="text"
+                                id="agent-account-search"
+                                placeholder="Tape non, nimewo 8 chif oswa UID..."
+                                autocomplete="off"
+                            />
+                        </div>
+
+                        <!-- Lis tout kont ki anrejistre yo -->
+                        <div id="agent-accounts-list" class="agent-accounts-list">
+                            <p class="agent-muted">N ap chaje tout kont yo...</p>
+                        </div>
+
+                        <!-- Panno detay kont itilizatè ou chwazi a -->
+                        <div id="agent-selected-account-panel" class="agent-selected-panel hidden">
+                            <div class="agent-selected-header">
+                                <div>
+                                    <strong id="sel-acc-name">--</strong>
+                                    <div id="sel-acc-meta" class="agent-muted">--</div>
+                                    <div id="sel-acc-extra" class="agent-muted">--</div>
+                                </div>
+                                <div class="agent-selected-bal-box">
+                                    <span>Balans aktyèl:</span>
+                                    <strong id="sel-acc-balance" class="highlight-green">0.00 HTG</strong>
+                                </div>
+                            </div>
+
+                            <div class="agent-field-group">
+                                <label for="agent-balance-amount">Montan (HTG)</label>
+                                <input
+                                    type="number"
+                                    id="agent-balance-amount"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="Egzanp: 250.00"
+                                />
+                            </div>
+
+                            <div class="agent-field-group">
+                                <label for="agent-balance-reason">Rezon / Nòt (opsyonèl)</label>
+                                <input
+                                    type="text"
+                                    id="agent-balance-reason"
+                                    placeholder="Egzanp: Depo, koreksyon balans..."
+                                />
+                            </div>
+
+                            <div class="agent-actions-row">
+                                <button type="button" id="btn-agent-add-bal" class="agent-btn agent-btn-add">+ Ajoute Balans</button>
+                                <button type="button" id="btn-agent-sub-bal" class="agent-btn agent-btn-sub">- Retire Balans</button>
+                                <button type="button" id="btn-agent-set-bal" class="agent-btn agent-btn-set">= Fikse Balans Egzak</button>
+                            </div>
+
+                            <div id="agent-client-balance-status" class="agent-status-msg" role="status" aria-live="polite"></div>
+                        </div>
+                    </div>
+
+                    <!-- =========================================================
+                         PATI 2: KONTWÒL FWOD & BLOKAJ KONT
+                         ========================================================= -->
+                    <div class="agent-card agent-fraud-card" id="agent-fraud-control-card">
+                        <h3>2. Kontwòl Fwod &amp; Blokaj Kont</h3>
+                        <p class="agent-card-desc">
+                            Chwazi yon kont ki gen aktivite sispèk pou bloke aksè li imedyatman oswa debloke li.
+                        </p>
+
+                        <div class="agent-field-group">
+                            <label for="agent-fraud-user-select">Kont pou trete</label>
+                            <select id="agent-fraud-user-select">
+                                <option value="">-- Chwazi yon kont --</option>
+                            </select>
+                        </div>
+
+                        <div class="agent-field-group">
+                            <label for="agent-fraud-reason">Rezon blokaj / fwod</label>
+                            <input
+                                type="text"
+                                id="agent-fraud-reason"
+                                placeholder="Egzanp: Tantativ fwod, fo prèv tranzaksyon..."
+                            />
+                        </div>
+
+                        <div class="agent-actions-row">
+                            <button type="button" id="btn-agent-block-user" class="agent-btn agent-btn-danger">
+                                Bloke Kont lan
+                            </button>
+                            <button type="button" id="btn-agent-unblock-user" class="agent-btn agent-btn-safe">
+                                Debloke Kont lan
+                            </button>
+                        </div>
+
+                        <div id="agent-fraud-status" class="agent-status-msg" role="status" aria-live="polite"></div>
+                    </div>
+
+                    <!-- =========================================================
+                         PATI 3: NIMEWO RESEPSYON MINIT (DIGICEL & NATCOM)
+                         ========================================================= -->
+                    <div class="agent-card agent-numbers-card" id="admin-minute-numbers-section">
+                        <h3>3. Nimewo Resepsyon Minit Kliyan (Digicel &amp; Natcom)</h3>
+                        <p class="agent-card-desc">
+                            Chanje nimewo Digicel ak Natcom kote kliyan yo voye minit yo. Yo ranplase ansyen yo otomatikman.
+                        </p>
+
+                        <div class="agent-numbers-grid">
+                            <div class="agent-field-group">
+                                <label for="admin-minit-digicel">Nimewo Digicel (Resepsyon Minit)</label>
+                                <input
+                                    type="text"
+                                    id="admin-minit-digicel"
+                                    placeholder="Egzanp: 5093XXXXXXX"
+                                    autocomplete="off"
+                                />
+                            </div>
+
+                            <div class="agent-field-group">
+                                <label for="admin-minit-natcom">Nimewo Natcom (Resepsyon Minit)</label>
+                                <input
+                                    type="text"
+                                    id="admin-minit-natcom"
+                                    placeholder="Egzanp: 5094XXXXXXX"
+                                    autocomplete="off"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="agent-actions-row">
+                            <button type="button" id="btn-save-minit-numbers" class="agent-btn agent-btn-set">
+                                Mete Nimewo Yo Ajou Rapid
+                            </button>
+                        </div>
+
+                        <div id="admin-minit-numbers-status" class="agent-status-msg" role="status" aria-live="polite"></div>
+                    </div>
+
+                    <!-- =========================================================
+                         PATI 4: KADO BONIS JENERAL POU TOUT ITILIZATÈ
+                         ========================================================= -->
+                    <div class="agent-card agent-gift-card" id="agent-general-gift-card">
+                        <h3>4. Kado Jeneral Pou Tout Itilizatè</h3>
+                        <p class="agent-card-desc">
+                            Montan w antre a ap ajoute sou balans chak itilizatè ki anrejistre sou Échanj Plus an menm tan.
+                        </p>
+
+                        <div class="agent-field-group">
+                            <label for="agent-gift-amount">Montan Kado Pa Itilizatè (HTG)</label>
+                            <input
+                                type="number"
+                                id="agent-gift-amount"
+                                min="0.01"
+                                step="0.01"
+                                placeholder="Egzanp: 50.00"
+                            />
+                        </div>
+
+                        <div class="agent-field-group">
+                            <label for="agent-gift-note">Mesaj Kado a</label>
+                            <input
+                                type="text"
+                                id="agent-gift-note"
+                                value="Kado bonis Echanj Plus"
+                                placeholder="Egzanp: Kado espesyal kominote Echanj Plus"
+                            />
+                        </div>
+
+                        <button type="button" id="btn-agent-send-gift" class="agent-btn agent-btn-gift">
+                            Voye Kado Jeneral Bay Tout Moun
+                        </button>
+
+                        <div id="agent-gift-status" class="agent-status-msg" role="status" aria-live="polite"></div>
+                    </div>
+                </section>
+            </section>
+
         </main>
 
         <nav class="bottom-nav">
@@ -739,6 +980,10 @@
                 <i class="fas fa-user-shield"></i>
                 <span>Ajan Teren</span>
             </button>
+            <button class="nav-item" data-target="sec-sant-ajan">
+                <i class="fas fa-coins"></i>
+                <span>Kontwòl</span>
+            </button>
         </nav>
 
     </div>
@@ -751,5 +996,6 @@
     <script type="module" src="./admin-chat.js"></script>
     <script type="module" src="./admin-field-agents.js"></script>
     <script type="module" src="./istorik-admin.js"></script>
+    <script type="module" src="./agent-control.js"></script>
 </body>
 </html>
