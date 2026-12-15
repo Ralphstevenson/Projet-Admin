@@ -1,5 +1,5 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   getDatabase,
   ref,
@@ -11,7 +11,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 // ==========================================
-// 1. REKIPERE APP & RTDB DEPI GWO JS LA
+// 1. REKIPERE APP, AUTH & RTDB DEPI GWO JS LA
 // ==========================================
 function getMainFirebaseApp() {
   if (typeof window !== "undefined" && window.__ECHANJ_FIREBASE_APP__) {
@@ -53,16 +53,22 @@ let auth = app ? getAuth(app) : null;
 let rtdb = getMainRtdb(app);
 
 function ensureFirebaseReady() {
-  if (!app) {
-    app = getMainFirebaseApp();
-  }
-  if (app && !auth) {
-    auth = getAuth(app);
-  }
-  if (app && !rtdb) {
-    rtdb = getMainRtdb(app);
-  }
+  if (!app) app = getMainFirebaseApp();
+  if (app && !auth) auth = getAuth(app);
+  if (app && !rtdb) rtdb = getMainRtdb(app);
   return Boolean(app && rtdb);
+}
+
+function getOperatorUid() {
+  return auth?.currentUser?.uid || "admin";
+}
+
+function formatFirebaseError(err, fallbackMsg = "Operasyon an pa pase.") {
+  const code = err?.code || "";
+  if (code.includes("PERMISSION_DENIED") || code.includes("permission-denied")) {
+    return "Aksè refize pa Rules RTDB la. Verifye w konekte kòm admin (role: 'admin').";
+  }
+  return err?.message ? `${fallbackMsg} (${err.message})` : fallbackMsg;
 }
 
 // ==========================================
@@ -106,12 +112,12 @@ export async function adjustClientBalance(uid, deltaAmount, reason = "Ajisteman 
   });
 
   if (!txRes.committed) {
-    return { ok: false, message: "Balans kliyan an pa ase pou retire montan sa a." };
+    return { ok: false, message: "Balans kliyan an pa ase pou retire montan sa a oswa tranzaksyon an pa valide." };
   }
 
   await update(userRef, {
     balanceUpdatedAt: Date.now(),
-    balanceUpdatedBy: auth?.currentUser?.uid || "agent",
+    balanceUpdatedBy: getOperatorUid(),
     lastBalanceNote: String(reason || "Ajisteman ajan").trim()
   });
 
@@ -143,7 +149,7 @@ export async function setClientExactBalance(uid, exactBalance, reason = "Balans 
   await update(userRef, {
     balance: target,
     balanceUpdatedAt: Date.now(),
-    balanceUpdatedBy: auth?.currentUser?.uid || "agent",
+    balanceUpdatedBy: getOperatorUid(),
     lastBalanceNote: String(reason || "Balans fikse pa ajan").trim()
   });
 
@@ -182,7 +188,7 @@ export async function sendGeneralGiftToAllUsers(giftAmount, giftNote = "Kado bon
   const giftId = `gift_${Date.now()}`;
   const cleanNote = String(giftNote || "Kado bonis Echanj Plus").trim();
   const sentAt = Date.now();
-  const senderUid = auth?.currentUser?.uid || "agent";
+  const senderUid = getOperatorUid();
 
   let creditedCount = 0;
   const failedUids = [];
@@ -253,7 +259,9 @@ export async function sendGeneralGiftToAllUsers(giftAmount, giftNote = "Kado bon
 let accountsMap = {};
 let selectedUid = null;
 let searchQuery = "";
-let rtdbListenersAttached = false;
+let usersUnsub = null;
+let systemNumbersUnsub = null;
+let authObserverAttached = false;
 
 const sidebarEl = document.getElementById("admin-sidebar");
 const sidebarBackdropEl = document.getElementById("admin-sidebar-backdrop");
@@ -414,40 +422,82 @@ function selectUserAccount(uid) {
   renderAccountsAndFraudSelect();
 }
 
-function startRealtimeListeners() {
-  if (rtdbListenersAttached) return;
+function detachRealtimeListeners() {
+  if (usersUnsub) {
+    try { usersUnsub(); } catch (_) {}
+    usersUnsub = null;
+  }
+  if (systemNumbersUnsub) {
+    try { systemNumbersUnsub(); } catch (_) {}
+    systemNumbersUnsub = null;
+  }
+}
+
+function attachRealtimeListeners() {
   if (!ensureFirebaseReady()) return;
-  rtdbListenersAttached = true;
+  detachRealtimeListeners();
 
-  onValue(ref(rtdb, "users"), (snap) => {
-    const next = {};
-    if (snap.exists()) {
-      snap.forEach((child) => {
-        next[child.key] = child.val() || {};
-      });
+  usersUnsub = onValue(
+    ref(rtdb, "users"),
+    (snap) => {
+      const next = {};
+      if (snap.exists()) {
+        snap.forEach((child) => {
+          next[child.key] = child.val() || {};
+        });
+      }
+      accountsMap = next;
+      if (selectedUid && !accountsMap[selectedUid]) {
+        selectedUid = null;
+      }
+      renderAccountsAndFraudSelect();
+    },
+    (err) => {
+      console.warn("Erè lekti RTDB users admin:", err);
+      setMsg(clientStatus, formatFirebaseError(err, "Pa ka chaje lis kont yo."), true);
     }
-    accountsMap = next;
-    renderAccountsAndFraudSelect();
-  });
+  );
 
-  onValue(ref(rtdb, "settings/systemNumbers"), (snap) => {
-    if (!snap.exists()) return;
-    const data = snap.val() || {};
-    if (digicelInput && document.activeElement !== digicelInput && data.digicel !== undefined) {
-      digicelInput.value = data.digicel || "";
+  systemNumbersUnsub = onValue(
+    ref(rtdb, "settings/systemNumbers"),
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.val() || {};
+      if (digicelInput && document.activeElement !== digicelInput && data.digicel !== undefined) {
+        digicelInput.value = data.digicel || "";
+      }
+      if (natcomInput && document.activeElement !== natcomInput && data.natcom !== undefined) {
+        natcomInput.value = data.natcom || "";
+      }
+    },
+    (err) => {
+      console.warn("Erè lekti nimewo sistèm:", err);
     }
-    if (natcomInput && document.activeElement !== natcomInput && data.natcom !== undefined) {
-      natcomInput.value = data.natcom || "";
+  );
+}
+
+function initAdminAuthSync() {
+  if (authObserverAttached) return;
+  if (!ensureFirebaseReady() || !auth) return;
+  authObserverAttached = true;
+
+  onAuthStateChanged(auth, (adminUser) => {
+    if (adminUser) {
+      attachRealtimeListeners();
+    } else {
+      detachRealtimeListeners();
+      accountsMap = {};
+      selectedUid = null;
+      renderAccountsAndFraudSelect();
     }
   });
 }
 
-// Re-tcheke si gwo JS la mete config/app la yon ti moman apre
 let bootAttempts = 0;
 const bootTimer = setInterval(() => {
   bootAttempts += 1;
-  startRealtimeListeners();
-  if (rtdbListenersAttached || bootAttempts >= 40) {
+  initAdminAuthSync();
+  if (authObserverAttached || bootAttempts >= 40) {
     clearInterval(bootTimer);
   }
 }, 250);
@@ -469,17 +519,18 @@ fraudSelectEl?.addEventListener("change", (e) => {
 
 document.getElementById("btn-agent-add-bal")?.addEventListener("click", async (e) => {
   const btn = e.currentTarget;
+  const targetUid = selectedUid || fraudSelectEl?.value;
   const amount = Number(amtInput?.value);
-  if (!selectedUid || !Number.isFinite(amount) || amount <= 0) {
+  if (!targetUid || !Number.isFinite(amount) || amount <= 0) {
     setMsg(clientStatus, "Chwazi yon kont nan lis la epi antre yon montan pozitif.", true);
     return;
   }
   btn.disabled = true;
   try {
-    const res = await adjustClientBalance(selectedUid, amount, reasonInput?.value.trim() || "Ajoute balans");
+    const res = await adjustClientBalance(targetUid, amount, reasonInput?.value.trim() || "Ajoute balans");
     setMsg(clientStatus, res.message, !res.ok);
   } catch (err) {
-    setMsg(clientStatus, "Erè: " + err.message, true);
+    setMsg(clientStatus, formatFirebaseError(err, "Erè ajisteman balans."), true);
   } finally {
     btn.disabled = false;
   }
@@ -487,17 +538,18 @@ document.getElementById("btn-agent-add-bal")?.addEventListener("click", async (e
 
 document.getElementById("btn-agent-sub-bal")?.addEventListener("click", async (e) => {
   const btn = e.currentTarget;
+  const targetUid = selectedUid || fraudSelectEl?.value;
   const amount = Number(amtInput?.value);
-  if (!selectedUid || !Number.isFinite(amount) || amount <= 0) {
+  if (!targetUid || !Number.isFinite(amount) || amount <= 0) {
     setMsg(clientStatus, "Chwazi yon kont nan lis la epi antre yon montan pozitif.", true);
     return;
   }
   btn.disabled = true;
   try {
-    const res = await adjustClientBalance(selectedUid, -Math.abs(amount), reasonInput?.value.trim() || "Retire balans");
+    const res = await adjustClientBalance(targetUid, -Math.abs(amount), reasonInput?.value.trim() || "Retire balans");
     setMsg(clientStatus, res.message, !res.ok);
   } catch (err) {
-    setMsg(clientStatus, "Erè: " + err.message, true);
+    setMsg(clientStatus, formatFirebaseError(err, "Erè retrè balans."), true);
   } finally {
     btn.disabled = false;
   }
@@ -505,17 +557,18 @@ document.getElementById("btn-agent-sub-bal")?.addEventListener("click", async (e
 
 document.getElementById("btn-agent-set-bal")?.addEventListener("click", async (e) => {
   const btn = e.currentTarget;
+  const targetUid = selectedUid || fraudSelectEl?.value;
   const exact = Number(amtInput?.value);
-  if (!selectedUid || amtInput?.value === "" || !Number.isFinite(exact) || exact < 0) {
+  if (!targetUid || amtInput?.value === "" || !Number.isFinite(exact) || exact < 0) {
     setMsg(clientStatus, "Chwazi yon kont nan lis la epi antre yon balans valab.", true);
     return;
   }
   btn.disabled = true;
   try {
-    const res = await setClientExactBalance(selectedUid, exact, reasonInput?.value.trim() || "Balans fikse");
+    const res = await setClientExactBalance(targetUid, exact, reasonInput?.value.trim() || "Balans fikse");
     setMsg(clientStatus, res.message, !res.ok);
   } catch (err) {
-    setMsg(clientStatus, "Erè: " + err.message, true);
+    setMsg(clientStatus, formatFirebaseError(err, "Erè fikse balans."), true);
   } finally {
     btn.disabled = false;
   }
@@ -536,12 +589,12 @@ async function setFraudState(blocked) {
     await update(ref(rtdb, `users/${targetUid}`), {
       isBlocked: blocked,
       blockedReason: blocked ? reason : "",
-      blockedAt: blocked ? Date.now() : null,
-      blockedBy: auth?.currentUser?.uid || "agent"
+      blockedAt: blocked ? Date.now() : 0,
+      blockedBy: getOperatorUid()
     });
     setMsg(fraudStatusEl, blocked ? `Kont ${targetUid} bloke avèk siksè.` : `Kont ${targetUid} debloke.`);
   } catch (err) {
-    setMsg(fraudStatusEl, "Erè blokaj: " + err.message, true);
+    setMsg(fraudStatusEl, formatFirebaseError(err, "Erè blokaj."), true);
   }
 }
 
@@ -570,11 +623,11 @@ document.getElementById("btn-save-minit-numbers")?.addEventListener("click", asy
       digicel,
       natcom,
       updatedAt: Date.now(),
-      updatedBy: auth?.currentUser?.uid || "admin"
+      updatedBy: getOperatorUid()
     });
     setMsg(numbersStatusEl, "Nimewo Digicel ak Natcom yo mete ajou avèk siksè!");
   } catch (err) {
-    setMsg(numbersStatusEl, "Erè pandan n ap sove: " + err.message, true);
+    setMsg(numbersStatusEl, formatFirebaseError(err, "Erè pandan n ap sove."), true);
   } finally {
     btn.disabled = false;
   }
@@ -601,7 +654,7 @@ document.getElementById("btn-agent-send-gift")?.addEventListener("click", async 
     const res = await sendGeneralGiftToAllUsers(giftAmount, note);
     setMsg(giftStatus, res.message, !res.ok);
   } catch (err) {
-    setMsg(giftStatus, "Erè kado jeneral: " + err.message, true);
+    setMsg(giftStatus, formatFirebaseError(err, "Erè kado jeneral."), true);
   } finally {
     btn.disabled = false;
   }
