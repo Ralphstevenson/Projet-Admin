@@ -284,11 +284,12 @@
                 </div>
             </section>
 
-            <!-- SEKSYON 2: ECHANJ MINIT SÈLMAN (PA MELANJE AK LÒT DEMANN) -->
+
+<!-- SEKSYON 2: ECHANJ MINIT SÈLMAN (PA MELANJE AK LÒT DEMANN) -->
             <section id="sec-echanj" class="admin-section hidden">
                 <div class="dashboard-header">
                     <h2>Demann Echanj Minit</h2>
-                    <p>Klike sou non yon itilizatè pou ouvri paj tout demann echanj minit li fè yo.</p>
+                    <p>Klike sou non yon itilizatè pou ouvri paj tout demann echanj minit li fè yo, epi verifye nimewo ki voye minit la vs nimewo sistèm nan.</p>
                 </div>
 
                 <div id="admin-echanj-minit-box" class="settings-container">
@@ -296,6 +297,21 @@
                         <div>Moun ki gen demann: <strong id="admin-minit-count-users">0</strong></div>
                         <div>Total an atant: <strong id="admin-minit-count-pending">0</strong></div>
                         <div>Total nèt an atant: <strong id="admin-minit-pending-net">0.00 HTG</strong></div>
+                    </div>
+
+                    <div id="admin-minit-phones-legend" class="admin-minit-phones-legend">
+                        <span><strong>Voye minit:</strong> Nimewo kliyan ki transfere minit la</span>
+                        <span><strong>Sistèm:</strong> Nimewo rezo sistèm nan ki resevwa minit la</span>
+                    </div>
+
+                    <div class="admin-minit-search-bar">
+                        <input
+                            type="text"
+                            id="admin-minit-search-input"
+                            placeholder="Chèche pa nimewo ki voye minit, nimewo sistèm, non oswa ID..."
+                            aria-label="Chèche demann echanj minit"
+                        >
+                        <button type="button" id="btn-clear-minit-search" class="btn-secondary">Efase</button>
                     </div>
 
                     <!-- VI 1: LIS ITILIZATÈ KI GEN DEMANN -->
@@ -352,6 +368,7 @@
                     </div>
                 </div>
             </section>
+            
 
             <!-- SEKSYON 3: RETRÈ (MONCASH & NATCASH) -->
             <section id="sec-retre" class="admin-section hidden">
