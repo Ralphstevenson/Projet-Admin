@@ -1,4 +1,3 @@
-
 /* =====================================================
    ÉCHANJ PLUS ADMIN — SEKSYON ECHANJ MINIT
    Navy Blue / Neon Green Fintech
@@ -17,7 +16,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .admin-minit-stats > div {
@@ -56,7 +55,87 @@
 }
 
 /* =====================================================
-   BA FILTÈ AK RECHÈCH
+   LEJANN NIMEWO YO AK BA RECHÈCH
+===================================================== */
+
+.admin-minit-phones-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: rgba(7, 20, 38, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 12px;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.admin-minit-phones-legend span:first-child strong {
+  color: #fde047;
+}
+
+.admin-minit-phones-legend span:last-child strong {
+  color: #38bdf8;
+}
+
+.admin-minit-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+#admin-minit-search-input,
+#admin-minit-search {
+  flex: 1;
+  min-width: 180px;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 10px;
+  background: #071426;
+  color: #ffffff;
+  border: 1px solid #2a4059;
+  outline: none;
+  font-size: 13px;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#admin-minit-search-input::placeholder,
+#admin-minit-search::placeholder {
+  color: #64748b;
+}
+
+#admin-minit-search-input:focus,
+#admin-minit-search:focus {
+  border-color: #00e676;
+  box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.1);
+}
+
+#btn-clear-minit-search {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #1a2b40;
+  color: #cbd5e1;
+  border: 1px solid #34465d;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#btn-clear-minit-search:hover {
+  background: #263b54;
+  border-color: #00e676;
+  color: #ffffff;
+}
+
+/* =====================================================
+   BA FILTÈ
 ===================================================== */
 
 .admin-minit-toolbar {
@@ -89,30 +168,6 @@
   color: #031d38;
   border-color: #00e676;
   font-weight: 800;
-}
-
-#admin-minit-search {
-  flex: 1;
-  min-width: 200px;
-  height: 38px;
-  padding: 0 13px;
-  border-radius: 10px;
-  background: #071426;
-  color: #ffffff;
-  border: 1px solid #2a4059;
-  outline: none;
-  font-size: 13px;
-  box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-#admin-minit-search::placeholder {
-  color: #64748b;
-}
-
-#admin-minit-search:focus {
-  border-color: #00e676;
-  box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.1);
 }
 
 /* =====================================================
@@ -185,6 +240,21 @@
   font-size: 12px;
   color: #94a3b8;
   overflow-wrap: anywhere;
+}
+
+.admin-user-phones-line {
+  margin-top: 7px;
+  font-size: 12px;
+  color: #cbd5e1;
+  overflow-wrap: anywhere;
+}
+
+.admin-user-phones-line span:first-child strong {
+  color: #fde047;
+}
+
+.admin-user-phones-line span:last-child strong {
+  color: #38bdf8;
 }
 
 .admin-user-meta-chips {
@@ -449,6 +519,16 @@
   font-weight: 800;
 }
 
+.admin-tx-body strong.highlight-yellow {
+  color: #fde047;
+  font-weight: 800;
+}
+
+.admin-tx-body strong.highlight-blue {
+  color: #38bdf8;
+  font-weight: 800;
+}
+
 .admin-tx-body code {
   color: #93c5fd;
   background: rgba(30, 58, 138, 0.3);
@@ -674,3 +754,6 @@
     align-items: flex-start;
   }
 }
+```[cite: 10]
+
+Kounye a ou gen tout kòd HTML, JS ak CSS pou **echanj.js**, **istorik.js**, **paj istorik**, ak **seksyon admin echanj minit** lan byen aliyen. Eske w vle n pase sou yon lòt seksyon sou sit la?
