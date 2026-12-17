@@ -14,6 +14,11 @@ const app = getApp();
 const auth = getAuth(app);
 const rtdb = getDatabase(app);
 
+const FALLBACK_SYS_NUMS = {
+  digicel: "34132015",
+  natcom: "32160708"
+};
+
 let allMinuteTransactions = [];
 let usersProfileMap = {};
 let selectedUserUid = null; // null = lis itilizatè yo; uid = paj demann moun lan nèt
@@ -39,6 +44,46 @@ function formatDate(isoOrTs) {
     hour: "2-digit",
     minute: "2-digit"
   })}`;
+}
+
+function formatPhone509(raw) {
+  const digits = String(raw ?? "").replace(/\D+/g, "").trim();
+  if (!digits) return "--";
+  const last8 = digits.length >= 8 ? digits.slice(-8) : digits;
+  return `+509 ${last8}`;
+}
+
+function extractSystemPhoneFromTx(tx) {
+  if (tx?.systemPhone) return String(tx.systemPhone);
+
+  const ussd = String(tx?.ussdSent || "");
+  const match509 = ussd.match(/509(\d{8})/);
+  if (match509) return match509[1];
+
+  const rezo = String(tx?.rezo || "").toLowerCase().trim();
+  if (rezo === "natcom") return FALLBACK_SYS_NUMS.natcom;
+  return FALLBACK_SYS_NUMS.digicel;
+}
+
+function getSenderPhoneRaw(tx) {
+  const u = usersProfileMap[tx?.uid] || {};
+  return (
+    tx?.senderPhone ||
+    tx?.userPhone ||
+    tx?.clientPhone ||
+    u.phone ||
+    u.telephone ||
+    ""
+  );
+}
+
+function getSenderPhoneDisplay(tx) {
+  const raw = getSenderPhoneRaw(tx);
+  return raw ? formatPhone509(raw) : "--";
+}
+
+function getSystemPhoneDisplay(tx) {
+  return formatPhone509(extractSystemPhoneFromTx(tx));
 }
 
 function normalizeStatus(status) {
@@ -72,7 +117,7 @@ function getUserDisplayName(uid, fallbackPhone = "") {
 function getUserSecondaryInfo(uid) {
   const u = usersProfileMap[uid] || {};
   const parts = [];
-  if (u.phone || u.telephone) parts.push(u.phone || u.telephone);
+  if (u.phone || u.telephone) parts.push(formatPhone509(u.phone || u.telephone));
   if (u.email) parts.push(u.email);
   if (uid) parts.push(`UID: ${uid}`);
   return parts.join(" • ");
@@ -89,10 +134,13 @@ function buildUsersSummary() {
 
   for (const tx of allMinuteTransactions) {
     const uid = tx.uid || "unknown";
+    const senderRaw = getSenderPhoneRaw(tx);
+    const sysRaw = extractSystemPhoneFromTx(tx);
+
     if (!map.has(uid)) {
       map.set(uid, {
         uid,
-        name: getUserDisplayName(uid, tx.clientPhone || tx.senderPhone),
+        name: getUserDisplayName(uid, senderRaw),
         subInfo: getUserSecondaryInfo(uid),
         totalCount: 0,
         pendingCount: 0,
@@ -100,11 +148,16 @@ function buildUsersSummary() {
         rejectedCount: 0,
         pendingNetTotal: 0,
         lastCreatedAt: tx.createdAt || "",
+        phonesUsed: new Set(),
+        systemPhonesUsed: new Set(),
         txs: []
       });
     }
 
     const entry = map.get(uid);
+    if (senderRaw) entry.phonesUsed.add(formatPhone509(senderRaw));
+    if (sysRaw) entry.systemPhonesUsed.add(formatPhone509(sysRaw));
+
     const st = normalizeStatus(tx.status);
     entry.totalCount += 1;
 
@@ -124,18 +177,35 @@ function buildUsersSummary() {
     entry.txs.push(tx);
   }
 
-  const usersList = Array.from(map.values()).filter((u) => {
-    if (!currentSearch) return true;
-    const hay = [
-      u.uid,
-      u.name,
-      u.subInfo,
-      ...u.txs.flatMap((t) => [t.id, t.rezo, t.amount, t.ussdSent, t.status])
-    ]
-      .join(" ")
-      .toLowerCase();
-    return hay.includes(currentSearch.toLowerCase());
-  });
+  const usersList = Array.from(map.values())
+    .map((entry) => ({
+      ...entry,
+      phonesList: Array.from(entry.phonesUsed),
+      systemPhonesList: Array.from(entry.systemPhonesUsed)
+    }))
+    .filter((u) => {
+      if (!currentSearch) return true;
+      const hay = [
+        u.uid,
+        u.name,
+        u.subInfo,
+        ...u.phonesList,
+        ...u.systemPhonesList,
+        ...u.txs.flatMap((t) => [
+          t.id,
+          t.rezo,
+          t.amount,
+          t.senderPhone,
+          t.userPhone,
+          t.systemPhone,
+          t.ussdSent,
+          t.status
+        ])
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(currentSearch.toLowerCase());
+    });
 
   // Mete itilizatè ki gen demann "pending" anwo, epi pi resan anwo
   usersList.sort((a, b) => {
@@ -174,13 +244,16 @@ function renderUsersListView(usersList) {
   detailViewEl.classList.add("hidden");
 
   if (usersList.length === 0) {
-    usersViewEl.innerHTML = `<div class="admin-empty-state">Pa gen okenn itilizatè ki gen demann echanj minit pou kounye a.</div>`;
+    usersViewEl.innerHTML = `<div class="admin-empty-state">Pa gen okenn itilizatè ki gen demann echanj minit pou kritè sa yo.</div>`;
     return;
   }
 
   usersViewEl.innerHTML = usersList
     .map((u) => {
       const hasPending = u.pendingCount > 0;
+      const senderSummary = u.phonesList.length ? u.phonesList.join(", ") : "--";
+      const sysSummary = u.systemPhonesList.length ? u.systemPhonesList.join(", ") : "--";
+
       return `
         <button type="button" class="admin-user-row-card ${hasPending ? "has-pending" : ""}" data-open-user="${u.uid}">
           <div class="admin-user-row-main">
@@ -189,6 +262,10 @@ function renderUsersListView(usersList) {
               <span>${u.name}</span>
             </div>
             <div class="admin-user-sub">${u.subInfo || u.uid}</div>
+            <div class="admin-user-phones-line">
+              <span>Voye minit: <strong>${senderSummary}</strong></span> •
+              <span>Sistèm: <strong>${sysSummary}</strong></span>
+            </div>
             <div class="admin-user-meta-chips">
               <span class="chip-total">Total: ${u.totalCount}</span>
               <span class="chip-pending">An atant: ${u.pendingCount}</span>
@@ -225,7 +302,17 @@ function renderSelectedUserDetailView() {
     if (!matchesStatusFilter(tx.status, currentFilter)) return false;
 
     if (!currentSearch) return true;
-    const hay = [tx.id, tx.rezo, tx.userPhone, tx.ussdSent, tx.amount, tx.status, tx.rejectReason]
+    const hay = [
+      tx.id,
+      tx.rezo,
+      tx.senderPhone,
+      tx.userPhone,
+      tx.systemPhone,
+      tx.ussdSent,
+      tx.amount,
+      tx.status,
+      tx.rejectReason
+    ]
       .join(" ")
       .toLowerCase();
     return hay.includes(currentSearch.toLowerCase());
@@ -254,6 +341,8 @@ function renderSelectedUserDetailView() {
       const isPending = stInfo.cls === "status-pending";
       const busy = processingTxId === tx.id;
       const rezoLabel = String(tx.rezo || "").toUpperCase() || "--";
+      const senderPhoneDisp = getSenderPhoneDisplay(tx);
+      const systemPhoneDisp = getSystemPhoneDisplay(tx);
 
       return `
         <div class="admin-tx-card ${stInfo.cls}" data-tx-id="${tx.id}">
@@ -269,7 +358,8 @@ function renderSelectedUserDetailView() {
             <div><span>Minit voye:</span> <strong>${formatHtg(tx.amount)}</strong></div>
             <div><span>Frè (${Number(tx.feePercent) || 0}%):</span> <strong>-${formatHtg(tx.feeAmount)}</strong></div>
             <div><span>Nèt pou resevwa:</span> <strong class="highlight-green">${formatHtg(tx.netAmount)}</strong></div>
-            <div><span>Nimewo sistèm:</span> <strong>${tx.userPhone || "--"}</strong></div>
+            <div><span>Nimewo ki voye minit:</span> <strong class="highlight-yellow">${senderPhoneDisp}</strong></div>
+            <div><span>Nimewo sistèm:</span> <strong class="highlight-blue">${systemPhoneDisp}</strong></div>
             <div><span>Kòd USSD:</span> <code>${tx.ussdSent || "--"}</code></div>
             <div><span>Itilizatè UID:</span> <code>${tx.uid || "--"}</code></div>
             ${tx.rejectReason ? `<div class="reject-note"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
@@ -383,7 +473,6 @@ async function approveMinuteTransaction(txId) {
       return Math.round((prev + netToCredit) * 100) / 100;
     });
 
-    // Bonis parenaj si fiyèl la gen referans epi poko fè premye tranzaksyon apwouve
     const userSnap = await get(ref(rtdb, `users/${tx.uid}`));
     if (userSnap.exists()) {
       const uData = userSnap.val() || {};
@@ -529,10 +618,21 @@ function initAdminMinuteExchange() {
     });
   });
 
-  const searchInput = document.getElementById("admin-minit-search");
+  const searchInput =
+    document.getElementById("admin-minit-search-input") ||
+    document.getElementById("admin-minit-search");
   if (searchInput) {
     searchInput.addEventListener("input", (e) => {
       currentSearch = e.target.value.trim();
+      renderMinuteView();
+    });
+  }
+
+  const clearSearchBtn = document.getElementById("btn-clear-minit-search");
+  if (clearSearchBtn && searchInput) {
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      currentSearch = "";
       renderMinuteView();
     });
   }
