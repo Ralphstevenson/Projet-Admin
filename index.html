@@ -107,6 +107,10 @@
                     <i class="fas fa-coins"></i>
                     <span>Balans, Fwod &amp; Kado</span>
                 </button>
+                <button type="button" class="sidebar-link" data-target="sec-fraud">
+                    <i class="fas fa-fraud"></i>
+                    <span>Sistem Fwod</span>
+                </button>
             </nav>
         </aside>
 
@@ -777,6 +781,43 @@
                     </div>
                 </div>
             </section>
+
+
+
+<!-- SEKSYON FWOD & SEKIRITE (ADMIN) -->
+            <section id="sec-fraud" class="admin-section hidden">
+                <div class="dashboard-header">
+                    <h2>Sant Fwod &amp; Sekirite</h2>
+                    <p>Siveye tantativ PIN ki echwe, montan ki depase limit, epi jere kont ki bloke sou platfòm nan.</p>
+                </div>
+
+                <div id="admin-fraud-box" class="settings-container">
+                    <div class="admin-fraud-stats">
+                        <div>Total Alèt Fwod: <strong id="admin-fraud-total-alerts">0</strong></div>
+                        <div>Alèt Ouvè (Pending): <strong id="admin-fraud-open-alerts">0</strong></div>
+                        <div>Kont Bloke: <strong id="admin-fraud-blocked-users">0</strong></div>
+                    </div>
+
+                    <div class="admin-fraud-toolbar">
+                        <button type="button" data-fraud-filter="all" class="active">Tout Alèt</button>
+                        <button type="button" data-fraud-filter="open">Ouvè</button>
+                        <button type="button" data-fraud-filter="resolved">Rezoud</button>
+                        <button type="button" data-fraud-filter="blocked_users">Kont Bloke</button>
+
+                        <input
+                            type="text"
+                            id="admin-fraud-search"
+                            placeholder="Chèche pa UID, rezon, kontekst oswa montan..."
+                            aria-label="Chèche nan alèt fwod"
+                        >
+                        <button type="button" id="btn-clear-fraud-search" class="btn-secondary">Efase</button>
+                    </div>
+
+                    <div id="admin-fraud-list" class="admin-fraud-list"></div>
+                </div>
+            </section>
+
+            
 
             <!-- SEKSYON 7: SANT KONTWÒL AJAN (BALANS, FWOD, NIMEWO MINIT & KADO JENERAL) -->
             <section id="sec-sant-ajan" class="admin-section hidden" aria-label="Sant Kontwòl Ajan ak Sistèm">
