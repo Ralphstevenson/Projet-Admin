@@ -10,9 +10,16 @@ import {
   get
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
+const RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
 const app = getApp();
 const auth = getAuth(app);
-const rtdb = getDatabase(app);
+const rtdb =
+  (typeof window !== "undefined" && window.__ECHANJ_RTDB__) ||
+  getDatabase(app, RTDB_URL);
+
+if (typeof window !== "undefined" && !window.__ECHANJ_RTDB__) {
+  window.__ECHANJ_RTDB__ = rtdb;
+}
 
 const FALLBACK_SYS_NUMS = {
   digicel: "34132015",
@@ -27,6 +34,26 @@ let currentSearch = "";
 let processingTxId = null;
 let pendingRejectTxId = null;
 let isInitialized = false;
+let activeListenersUid = null;
+let unsubUsers = null;
+let unsubTx = null;
+
+function escapeHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function notifyAdmin(message, type = "info") {
+  if (typeof window.showAlert === "function") {
+    window.showAlert(message, type === "error" ? "danger" : type);
+    return;
+  }
+  console.log(`[Échanj Plus Admin ${type}]`, message);
+}
 
 function formatHtg(val) {
   const num = Number(val) || 0;
@@ -207,7 +234,6 @@ function buildUsersSummary() {
       return hay.includes(currentSearch.toLowerCase());
     });
 
-  // Mete itilizatè ki gen demann "pending" anwo, epi pi resan anwo
   usersList.sort((a, b) => {
     if (a.pendingCount > 0 && b.pendingCount === 0) return -1;
     if (b.pendingCount > 0 && a.pendingCount === 0) return 1;
@@ -255,16 +281,16 @@ function renderUsersListView(usersList) {
       const sysSummary = u.systemPhonesList.length ? u.systemPhonesList.join(", ") : "--";
 
       return `
-        <button type="button" class="admin-user-row-card ${hasPending ? "has-pending" : ""}" data-open-user="${u.uid}">
+        <button type="button" class="admin-user-row-card ${hasPending ? "has-pending" : ""}" data-open-user="${escapeHtml(u.uid)}">
           <div class="admin-user-row-main">
             <div class="admin-user-name">
               <i class="fas fa-user-circle"></i>
-              <span>${u.name}</span>
+              <span>${escapeHtml(u.name)}</span>
             </div>
-            <div class="admin-user-sub">${u.subInfo || u.uid}</div>
+            <div class="admin-user-sub">${escapeHtml(u.subInfo || u.uid)}</div>
             <div class="admin-user-phones-line">
-              <span>Voye minit: <strong>${senderSummary}</strong></span> •
-              <span>Sistèm: <strong>${sysSummary}</strong></span>
+              <span>Voye minit: <strong>${escapeHtml(senderSummary)}</strong></span> •
+              <span>Sistèm: <strong>${escapeHtml(sysSummary)}</strong></span>
             </div>
             <div class="admin-user-meta-chips">
               <span class="chip-total">Total: ${u.totalCount}</span>
@@ -323,8 +349,8 @@ function renderSelectedUserDetailView() {
     const uSub = getUserSecondaryInfo(selectedUserUid);
     bannerEl.innerHTML = `
       <div>
-        <strong>${uName}</strong>
-        <div class="admin-user-sub">${uSub}</div>
+        <strong>${escapeHtml(uName)}</strong>
+        <div class="admin-user-sub">${escapeHtml(uSub)}</div>
       </div>
       <span class="admin-user-tx-badge">${userTxs.length} / ${allUserTxs.length} demann</span>
     `;
@@ -345,40 +371,40 @@ function renderSelectedUserDetailView() {
       const systemPhoneDisp = getSystemPhoneDisplay(tx);
 
       return `
-        <div class="admin-tx-card ${stInfo.cls}" data-tx-id="${tx.id}">
+        <div class="admin-tx-card ${stInfo.cls}" data-tx-id="${escapeHtml(tx.id)}">
           <div class="admin-tx-top">
             <div>
-              <strong>${rezoLabel}</strong> • <span>${formatDate(tx.createdAt)}</span>
-              <div class="admin-tx-id">ID: ${tx.id}</div>
+              <strong>${escapeHtml(rezoLabel)}</strong> • <span>${escapeHtml(formatDate(tx.createdAt))}</span>
+              <div class="admin-tx-id">ID: ${escapeHtml(tx.id)}</div>
             </div>
-            <span class="admin-tx-badge ${stInfo.cls}">${stInfo.text}</span>
+            <span class="admin-tx-badge ${stInfo.cls}">${escapeHtml(stInfo.text)}</span>
           </div>
 
           <div class="admin-tx-body">
             <div><span>Minit voye:</span> <strong>${formatHtg(tx.amount)}</strong></div>
             <div><span>Frè (${Number(tx.feePercent) || 0}%):</span> <strong>-${formatHtg(tx.feeAmount)}</strong></div>
             <div><span>Nèt pou resevwa:</span> <strong class="highlight-green">${formatHtg(tx.netAmount)}</strong></div>
-            <div><span>Nimewo ki voye minit:</span> <strong class="highlight-yellow">${senderPhoneDisp}</strong></div>
-            <div><span>Nimewo sistèm:</span> <strong class="highlight-blue">${systemPhoneDisp}</strong></div>
-            <div><span>Kòd USSD:</span> <code>${tx.ussdSent || "--"}</code></div>
-            <div><span>Itilizatè UID:</span> <code>${tx.uid || "--"}</code></div>
-            ${tx.rejectReason ? `<div class="reject-note"><span>Rezon rejè:</span> <strong>${tx.rejectReason}</strong></div>` : ""}
+            <div><span>Nimewo ki voye minit:</span> <strong class="highlight-yellow">${escapeHtml(senderPhoneDisp)}</strong></div>
+            <div><span>Nimewo sistèm:</span> <strong class="highlight-blue">${escapeHtml(systemPhoneDisp)}</strong></div>
+            <div><span>Kòd USSD:</span> <code>${escapeHtml(tx.ussdSent || "--")}</code></div>
+            <div><span>Itilizatè UID:</span> <code>${escapeHtml(tx.uid || "--")}</code></div>
+            ${tx.rejectReason ? `<div class="reject-note"><span>Rezon rejè:</span> <strong>${escapeHtml(tx.rejectReason)}</strong></div>` : ""}
           </div>
 
           <div class="admin-tx-actions">
             ${
               isPending
                 ? `
-                  <button type="button" class="btn-approve-minit" data-action="approve" data-id="${tx.id}" ${busy ? "disabled" : ""}>
+                  <button type="button" class="btn-approve-minit" data-action="approve" data-id="${escapeHtml(tx.id)}" ${busy ? "disabled" : ""}>
                     ${busy ? "N ap trete..." : "Apwouve & Kredite"}
                   </button>
-                  <button type="button" class="btn-reject-minit" data-action="reject" data-id="${tx.id}" ${busy ? "disabled" : ""}>
+                  <button type="button" class="btn-reject-minit" data-action="reject" data-id="${escapeHtml(tx.id)}" ${busy ? "disabled" : ""}>
                     Rejte
                   </button>
                 `
                 : ""
             }
-            <button type="button" class="btn-delete-minit" data-action="delete" data-id="${tx.id}" ${busy ? "disabled" : ""}>
+            <button type="button" class="btn-delete-minit" data-action="delete" data-id="${escapeHtml(tx.id)}" ${busy ? "disabled" : ""}>
               Efase
             </button>
           </div>
@@ -430,13 +456,13 @@ function backToUsersList() {
 async function approveMinuteTransaction(txId) {
   const tx = allMinuteTransactions.find((item) => item.id === txId);
   if (!tx || !tx.uid) {
-    alert("Tranzaksyon an pa gen UID itilizatè ki valab.");
+    notifyAdmin("Tranzaksyon an pa gen UID itilizatè ki valab.", "error");
     return;
   }
 
   const netToCredit = Math.round((Number(tx.netAmount) || 0) * 100) / 100;
   if (netToCredit <= 0) {
-    alert("Montan nèt la pa valab.");
+    notifyAdmin("Montan nèt la pa valab.", "error");
     return;
   }
 
@@ -463,7 +489,7 @@ async function approveMinuteTransaction(txId) {
     });
 
     if (alreadyProcessed) {
-      alert("Tranzaksyon sa a te deja apwouve.");
+      notifyAdmin("Tranzaksyon sa a te deja apwouve.", "warning");
       return;
     }
 
@@ -496,10 +522,10 @@ async function approveMinuteTransaction(txId) {
       }
     }
 
-    alert(`Demann ${txId} apwouve epi ${formatHtg(netToCredit)} kredite sou balans itilizatè a.`);
+    notifyAdmin(`Demann ${txId} apwouve epi ${formatHtg(netToCredit)} kredite sou balans itilizatè a.`, "success");
   } catch (err) {
     console.error("Erè pandan apwobasyon echanj minit:", err);
-    alert("Erè pandan apwobasyon an: " + err.message);
+    notifyAdmin("Erè pandan apwobasyon an: " + (err?.message || "enkoni"), "error");
   } finally {
     processingTxId = null;
     renderMinuteView();
@@ -541,9 +567,10 @@ async function confirmRejectMinuteTransaction() {
       rejectedAt: new Date().toISOString(),
       rejectedBy: auth.currentUser?.uid || "admin"
     });
+    notifyAdmin(`Demann ${txId} rejte.`, "info");
   } catch (err) {
     console.error("Erè pandan rejè demann lan:", err);
-    alert("Pa t kapab rejte demann lan: " + err.message);
+    notifyAdmin("Pa t kapab rejte demann lan: " + (err?.message || "enkoni"), "error");
   } finally {
     processingTxId = null;
     renderMinuteView();
@@ -558,56 +585,85 @@ async function deleteMinuteTransaction(txId) {
 
   try {
     await remove(ref(rtdb, `transactions/${txId}`));
+    notifyAdmin(`Tranzaksyon ${txId} efase.`, "success");
   } catch (err) {
     console.error("Erè pandan sipresyon tranzaksyon an:", err);
-    alert("Pa t kapab efase tranzaksyon an: " + err.message);
+    notifyAdmin("Pa t kapab efase tranzaksyon an: " + (err?.message || "enkoni"), "error");
   } finally {
     processingTxId = null;
     renderMinuteView();
   }
 }
 
+function detachMinuteListeners() {
+  if (typeof unsubUsers === "function") {
+    unsubUsers();
+    unsubUsers = null;
+  }
+  if (typeof unsubTx === "function") {
+    unsubTx();
+    unsubTx = null;
+  }
+  activeListenersUid = null;
+}
+
 function listenToUsersProfiles() {
-  onValue(ref(rtdb, "users"), (snapshot) => {
-    const nextMap = {};
-    if (snapshot.exists()) {
-      snapshot.forEach((child) => {
-        nextMap[child.key] = child.val() || {};
-      });
+  unsubUsers = onValue(
+    ref(rtdb, "users"),
+    (snapshot) => {
+      const nextMap = {};
+      if (snapshot.exists()) {
+        snapshot.forEach((child) => {
+          nextMap[child.key] = child.val() || {};
+        });
+      }
+      usersProfileMap = nextMap;
+      renderMinuteView();
+    },
+    (err) => {
+      if (err?.code !== "PERMISSION_DENIED") {
+        console.warn("[Échanj Plus Admin Minit] users listener warning:", err?.message || err);
+      }
     }
-    usersProfileMap = nextMap;
-    renderMinuteView();
-  });
+  );
 }
 
 function listenToMinuteTransactions() {
-  onValue(ref(rtdb, "transactions"), (snapshot) => {
-    const list = [];
-    if (snapshot.exists()) {
-      snapshot.forEach((child) => {
-        const val = child.val() || {};
-        if (val.type === "echanj_minit") {
-          list.push({
-            id: child.key,
-            ...val
-          });
-        }
+  unsubTx = onValue(
+    ref(rtdb, "transactions"),
+    (snapshot) => {
+      const list = [];
+      if (snapshot.exists()) {
+        snapshot.forEach((child) => {
+          const val = child.val() || {};
+          if (val.type === "echanj_minit") {
+            list.push({
+              id: child.key,
+              ...val
+            });
+          }
+        });
+      }
+
+      list.sort((a, b) => {
+        const aPend = normalizeStatus(a.status) === "pending";
+        const bPend = normalizeStatus(b.status) === "pending";
+        if (aPend !== bPend) return aPend ? -1 : 1;
+        return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
       });
+
+      allMinuteTransactions = list;
+      renderMinuteView();
+    },
+    (err) => {
+      if (err?.code !== "PERMISSION_DENIED") {
+        console.warn("[Échanj Plus Admin Minit] transactions listener warning:", err?.message || err);
+      }
     }
-
-    list.sort((a, b) => {
-      const aPend = normalizeStatus(a.status) === "pending";
-      const bPend = normalizeStatus(b.status) === "pending";
-      if (aPend !== bPend) return aPend ? -1 : 1;
-      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
-    });
-
-    allMinuteTransactions = list;
-    renderMinuteView();
-  });
+  );
 }
 
-function initAdminMinuteExchange() {
+function bindAdminMinuteEvents() {
   if (isInitialized) return;
   isInitialized = true;
 
@@ -671,13 +727,41 @@ function initAdminMinuteExchange() {
   document.getElementById("btn-close-reject-minit")?.addEventListener("click", closeRejectModal);
   document.getElementById("btn-cancel-reject-minit")?.addEventListener("click", closeRejectModal);
   document.getElementById("btn-confirm-reject-minit")?.addEventListener("click", confirmRejectMinuteTransaction);
+}
 
-  listenToUsersProfiles();
-  listenToMinuteTransactions();
+async function initAdminMinuteExchangeForUser(user) {
+  bindAdminMinuteEvents();
+
+  if (!user?.uid) {
+    detachMinuteListeners();
+    allMinuteTransactions = [];
+    usersProfileMap = {};
+    selectedUserUid = null;
+    renderMinuteView();
+    return;
+  }
+
+  if (activeListenersUid === user.uid) return;
+  detachMinuteListeners();
+
+  try {
+    await user.getIdToken(false);
+    const roleSnap = await get(ref(rtdb, `users/${user.uid}/role`));
+    const role = roleSnap.exists() ? String(roleSnap.val() || "") : "";
+    if (role !== "admin") {
+      return;
+    }
+
+    activeListenersUid = user.uid;
+    listenToUsersProfiles();
+    listenToMinuteTransactions();
+  } catch (err) {
+    if (err?.code !== "PERMISSION_DENIED") {
+      console.warn("[Échanj Plus Admin Minit] role check warning:", err?.message || err);
+    }
+  }
 }
 
 onAuthStateChanged(auth, (user) => {
-  if (user) {
-    initAdminMinuteExchange();
-  }
+  initAdminMinuteExchangeForUser(user);
 });
