@@ -41,6 +41,12 @@ async function sha256Hex(text) {
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function isPermissionDenied(err) {
+  const code = String(err?.code || "").toLowerCase();
+  const msg = String(err?.message || "").toLowerCase();
+  return code.includes("permission_denied") || msg.includes("permission_denied") || msg.includes("permission denied");
+}
+
 function showAuthError(msg) {
   const el = document.getElementById("auth-error-msg");
   if (!el) return;
@@ -151,6 +157,7 @@ function bindForms() {
     const errEl = document.getElementById("create-pin-error");
     const pin = (document.getElementById("new-admin-pin")?.value || "").trim();
     const confirmPin = (document.getElementById("confirm-admin-pin")?.value || "").trim();
+    const btn = document.getElementById("btn-save-admin-pin");
     const user = auth.currentUser;
 
     if (!user) return;
@@ -163,13 +170,23 @@ function bindForms() {
       return;
     }
 
-    errEl?.classList.add("hidden");
-    const hash = await sha256Hex(`${user.uid}:${pin}`);
-    await set(ref(rtdb, `admins/${user.uid}/pinHash`), hash);
-    await update(ref(rtdb, `admins/${user.uid}`), { pinUpdatedAt: Date.now() });
-    cachedPinHash = hash;
-    pinUnlockedUid = user.uid;
-    unlockAdminPanel();
+    try {
+      if (btn) btn.disabled = true;
+      errEl?.classList.add("hidden");
+      const hash = await sha256Hex(`${user.uid}:${pin}`);
+      await set(ref(rtdb, `admins/${user.uid}/pinHash`), hash);
+      await update(ref(rtdb, `admins/${user.uid}`), { pinUpdatedAt: Date.now() });
+      cachedPinHash = hash;
+      pinUnlockedUid = user.uid;
+      unlockAdminPanel();
+    } catch (err) {
+      const msg = isPermissionDenied(err)
+        ? `RTDB refize ekriti PIN pou UID ${user.uid}. Verifye règ admins/${user.uid}.`
+        : `Erè anrejistreman PIN (${err?.code || "enkoni"}).`;
+      if (errEl) { errEl.textContent = msg; errEl.classList.remove("hidden"); }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
 
   document.getElementById("admin-verify-pin-form")?.addEventListener("submit", async (e) => {
@@ -179,6 +196,14 @@ function bindForms() {
     const user = auth.currentUser;
 
     if (!user) return;
+    if (!cachedPinHash) {
+      if (errEl) {
+        errEl.textContent = "Pa kapab verifye PIN lan paske lekti RTDB te refize.";
+        errEl.classList.remove("hidden");
+      }
+      return;
+    }
+
     const hash = await sha256Hex(`${user.uid}:${pin}`);
     if (hash !== cachedPinHash) {
       if (errEl) { errEl.textContent = "PIN sekirite a pa kòrèk."; errEl.classList.remove("hidden"); }
@@ -220,6 +245,14 @@ onAuthStateChanged(auth, async (user) => {
     }
   } catch (err) {
     console.warn("Lekti PIN admin RTDB:", err?.message || err);
+    if (isPermissionDenied(err)) {
+      await signOut(auth);
+      showLoginScreen();
+      showAuthError(
+        `Aksè RTDB refize pou UID ${user.uid}. Ajoute règ admins/${user.uid} nan Firebase Realtime Database.`
+      );
+      return;
+    }
     showPinGate("verify");
   }
 });
