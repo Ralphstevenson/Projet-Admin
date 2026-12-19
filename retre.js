@@ -559,4 +559,3 @@ onAuthStateChanged(auth, (user) => {
     initAdminRetre();
   }
 });
-```[cite: 10]
