@@ -92,7 +92,13 @@ function showDashboardImmediate() {
   const dashContainer = document.getElementById("dashboard-section");
   if (authContainer) authContainer.style.setProperty("display", "none", "important");
   if (dashContainer) dashContainer.style.setProperty("display", "block", "important");
-  window.showSection?.("paj-akey");
+  if (typeof window.showSection === "function") {
+    window.showSection("paj-akey");
+  } else {
+    document.querySelectorAll(".app-section").forEach((sec) => {
+      sec.style.display = sec.id === "paj-akey" ? "block" : "none";
+    });
+  }
   hideLoadingOverlay();
 }
 
@@ -262,11 +268,14 @@ window.showSection = function (sectionId, navElement = null) {
 
 window.showAlert = function (message, type = "danger") {
   const alertBox = document.getElementById("alert-box");
-  if (!alertBox) return;
-  alertBox.className = `alert-msg alert-${type}`;
-  alertBox.innerText = message;
-  alertBox.style.display = "block";
-  setTimeout(() => { alertBox.style.display = "none"; }, 5500);
+  if (alertBox) {
+    alertBox.className = `alert-msg alert-${type}`;
+    alertBox.innerText = message;
+    alertBox.style.display = "block";
+    setTimeout(() => { alertBox.style.display = "none"; }, 5500);
+  } else {
+    console.warn(`[${type}] ${message}`);
+  }
 };
 
 window.toggleVisibility = function (fieldId, btnEl) {
@@ -509,7 +518,9 @@ function initAuth() {
         try {
           const snap = await get(ref(rtdb, `users/${cred.user.uid}`));
           profile = snap.exists() ? (snap.val() || {}) : {};
-        } catch (_) {}
+        } catch (dbErr) {
+          console.warn("Lekti pwofil apre koneksyon:", dbErr?.code || dbErr?.message || dbErr);
+        }
 
         const lockedMode = profile.authProviderMode || profile.loginMethodLocked;
         if (lockedMode && lockedMode !== activeLoginMode) {
@@ -520,6 +531,7 @@ function initAuth() {
           return window.showAlert(msg);
         }
 
+        lastLoadedUid = cred.user.uid;
         showDashboardImmediate();
         window.dispatchEvent(new CustomEvent("echanj:auth-ready", { detail: { user: cred.user, profile } }));
       } catch (err) {
@@ -539,29 +551,33 @@ function initAuth() {
   }
 
   // 2. WIZARD 3 ETAP
-  document.getElementById("signup-btn")?.addEventListener("click", () => {
-    const phone = cleanPhone(document.getElementById("signup-phone")?.value);
-    const email = (document.getElementById("signup-email")?.value || "").trim().toLowerCase();
-    const pwd = document.getElementById("signup-password")?.value || "";
-    const cpwd = document.getElementById("signup-confirm-password")?.value || "";
+  const signupNextBtn = document.getElementById("signup-btn");
+  if (signupNextBtn && !signupNextBtn.dataset.epBound) {
+    signupNextBtn.dataset.epBound = "1";
+    signupNextBtn.addEventListener("click", () => {
+      const phone = cleanPhone(document.getElementById("signup-phone")?.value);
+      const email = (document.getElementById("signup-email")?.value || "").trim().toLowerCase();
+      const pwd = document.getElementById("signup-password")?.value || "";
+      const cpwd = document.getElementById("signup-confirm-password")?.value || "";
 
-    if (activeSignupMode === "phone" && phone.length !== 8) {
-      return setStepError("Nimewo telefòn nan dwe gen 8 chif.", "signup-phone");
-    }
-    if (!isValidEmail(email)) {
-      return setStepError("Adrès imèl la obligatwa.", "signup-email");
-    }
-    if (pwd.length < 8) {
-      return setStepError("Modpas la dwe gen omwen 8 karaktè.", "signup-password");
-    }
-    if (pwd !== cpwd) {
-      return setStepError("Konfimasyon modpas la pa menm.", "signup-confirm-password");
-    }
+      if (activeSignupMode === "phone" && phone.length !== 8) {
+        return setStepError("Nimewo telefòn nan dwe gen 8 chif.", "signup-phone");
+      }
+      if (!isValidEmail(email)) {
+        return setStepError("Adrès imèl la obligatwa.", "signup-email");
+      }
+      if (pwd.length < 8) {
+        return setStepError("Modpas la dwe gen omwen 8 karaktè.", "signup-password");
+      }
+      if (pwd !== cpwd) {
+        return setStepError("Konfimasyon modpas la pa menm.", "signup-confirm-password");
+      }
 
-    const onbPhone = document.getElementById("onb-phone");
-    if (onbPhone && !onbPhone.value && phone) onbPhone.value = phone;
-    goToSignupStep(2);
-  });
+      const onbPhone = document.getElementById("onb-phone");
+      if (onbPhone && !onbPhone.value && phone) onbPhone.value = phone;
+      goToSignupStep(2);
+    });
+  }
 
   document.getElementById("btn-step2-back")?.addEventListener("click", () => goToSignupStep(1));
   document.getElementById("btn-step2-next")?.addEventListener("click", () => {
