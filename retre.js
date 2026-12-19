@@ -8,15 +8,34 @@ import {
   remove
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
+const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
+
 function resolveApp() {
   if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
-  if (getApps().length) return getApp();
-  return initializeApp(window.__ECHANJ_FIREBASE_CONFIG__ || {});
+  const appInstance = getApps().length
+    ? getApp()
+    : initializeApp(window.__ECHANJ_FIREBASE_CONFIG__ || {});
+  window.__ECHANJ_FIREBASE_APP__ = appInstance;
+  return appInstance;
+}
+
+function resolveDb(appInstance) {
+  if (window.__ECHANJ_RTDB__) return window.__ECHANJ_RTDB__;
+  const url = String(
+    window.__ECHANJ_RTDB_URL__ || appInstance?.options?.databaseURL || DEFAULT_RTDB_URL
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  const dbInstance = /^https?:\/\/.+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url)
+    ? getDatabase(appInstance, url)
+    : getDatabase(appInstance);
+  window.__ECHANJ_RTDB__ = dbInstance;
+  return dbInstance;
 }
 
 const app = resolveApp();
 const auth = getAuth(app);
-const rtdb = getDatabase(app);
+const rtdb = resolveDb(app);
 
 let allWithdrawals = [];
 let usersProfileMap = {};
@@ -540,3 +559,4 @@ onAuthStateChanged(auth, (user) => {
     initAdminRetre();
   }
 });
+```[cite: 10]
