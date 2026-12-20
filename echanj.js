@@ -7,7 +7,9 @@ import {
   ref,
   onValue,
   update,
-  remove
+  remove,
+  runTransaction,
+  get
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
@@ -330,11 +332,44 @@ async function approveRequest(id) {
   busyId = id;
   renderEchanjView();
   try {
-    await update(ref(rtdb, `transactions/${id}`), {
+    const tx = allMinuteRequests.find((t) => t.id === id);
+    if (!tx) throw new Error("Demann lan pa jwenn.");
+
+    const txRef = ref(rtdb, `transactions/${id}`);
+    const txSnap = await get(txRef);
+    const txData = txSnap.exists() ? txSnap.val() : tx;
+
+    const uid = txData?.uid || tx.uid;
+    const netCredit = Number(txData?.netAmount ?? txData?.amount ?? tx.netAmount ?? tx.amount) || 0;
+    const now = Date.now();
+    const adminUid = auth.currentUser?.uid || "admin";
+
+    const updates = {
       status: "approved",
-      approvedAt: Date.now(),
-      approvedBy: auth.currentUser?.uid || "admin"
-    });
+      state: "approved",
+      approvedAt: now,
+      approvedBy: adminUid
+    };
+
+    if (!txData?.balanceCredited && uid && netCredit > 0) {
+      const balRef = ref(rtdb, `users/${uid}/balance`);
+      const txResult = await runTransaction(balRef, (curr) => (Number(curr) || 0) + netCredit);
+      if (txResult.committed) {
+        updates.balanceCredited = true;
+        updates.creditedAmount = netCredit;
+        updates.creditedAt = now;
+      }
+    }
+
+    await update(txRef, updates);
+
+    if (uid) {
+      const userTxRef = ref(rtdb, `users/${uid}/transactions/${id}`);
+      const userTxSnap = await get(userTxRef);
+      if (userTxSnap.exists()) {
+        await update(userTxRef, updates);
+      }
+    }
   } catch (err) {
     alert("Pa t kapab apwouve demann lan: " + err.message);
   } finally {
@@ -367,12 +402,29 @@ async function confirmRejectRequest() {
   busyId = id;
   renderEchanjView();
   try {
-    await update(ref(rtdb, `transactions/${id}`), {
+    const now = Date.now();
+    const adminUid = auth.currentUser?.uid || "admin";
+    const updates = {
       status: "rejected",
+      state: "rejected",
       rejectReason: reason,
-      rejectedAt: Date.now(),
-      rejectedBy: auth.currentUser?.uid || "admin"
-    });
+      rejectedAt: now,
+      rejectedBy: adminUid
+    };
+
+    const txRef = ref(rtdb, `transactions/${id}`);
+    const txSnap = await get(txRef);
+    const uid = txSnap.exists() ? txSnap.val()?.uid : allMinuteRequests.find((t) => t.id === id)?.uid;
+
+    await update(txRef, updates);
+
+    if (uid) {
+      const userTxRef = ref(rtdb, `users/${uid}/transactions/${id}`);
+      const userTxSnap = await get(userTxRef);
+      if (userTxSnap.exists()) {
+        await update(userTxRef, updates);
+      }
+    }
   } catch (err) {
     alert("Pa t kapab rejte demann lan: " + err.message);
   } finally {
@@ -386,7 +438,15 @@ async function deleteRequest(id) {
   busyId = id;
   renderEchanjView();
   try {
-    await remove(ref(rtdb, `transactions/${id}`));
+    const txRef = ref(rtdb, `transactions/${id}`);
+    const txSnap = await get(txRef);
+    const uid = txSnap.exists() ? txSnap.val()?.uid : allMinuteRequests.find((t) => t.id === id)?.uid;
+
+    await remove(txRef);
+
+    if (uid) {
+      await remove(ref(rtdb, `users/${uid}/transactions/${id}`));
+    }
   } catch (err) {
     alert("Pa t kapab efase demann lan: " + err.message);
   } finally {
@@ -492,3 +552,4 @@ function initAdminEchanj() {
 onAuthStateChanged(auth, (user) => {
   if (user) initAdminEchanj();
 });
+```[cite: 15]
