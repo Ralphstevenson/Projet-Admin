@@ -9,32 +9,48 @@ import {
   update,
   remove,
   runTransaction,
-  get
+  get,
+  goOnline,
+  goOffline
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
 
 function resolveApp() {
-  if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
-  if (getApps().length) return getApp();
-  return initializeApp(window.__ECHANJ_FIREBASE_CONFIG__ || {});
+  const g = typeof globalThis !== "undefined" ? globalThis : window;
+  if (g.__ECHANJ_ADMIN_APP__) return g.__ECHANJ_ADMIN_APP__;
+  if (g.__ECHANJ_FIREBASE_APP__) {
+    g.__ECHANJ_ADMIN_APP__ = g.__ECHANJ_FIREBASE_APP__;
+    return g.__ECHANJ_ADMIN_APP__;
+  }
+  const app = getApps().length ? getApp() : initializeApp(g.__ECHANJ_FIREBASE_CONFIG__ || {});
+  g.__ECHANJ_ADMIN_APP__ = app;
+  return app;
 }
 
 function resolveDb(app) {
-  if (window.__ECHANJ_RTDB__) return window.__ECHANJ_RTDB__;
-  const url = String(window.__ECHANJ_RTDB_URL__ || app?.options?.databaseURL || DEFAULT_RTDB_URL)
+  const g = typeof globalThis !== "undefined" ? globalThis : window;
+  if (g.__ECHANJ_ADMIN_RTDB__) return g.__ECHANJ_ADMIN_RTDB__;
+  if (g.__ECHANJ_RTDB__) {
+    g.__ECHANJ_ADMIN_RTDB__ = g.__ECHANJ_RTDB__;
+    return g.__ECHANJ_ADMIN_RTDB__;
+  }
+  const url = String(g.__ECHANJ_RTDB_URL__ || app?.options?.databaseURL || DEFAULT_RTDB_URL)
     .trim()
     .replace(/\/+$/, "");
   const db = /^https?:\/\/.+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url)
     ? getDatabase(app, url)
     : getDatabase(app);
-  window.__ECHANJ_RTDB__ = db;
+  g.__ECHANJ_ADMIN_RTDB__ = db;
   return db;
 }
 
 const app = resolveApp();
 const auth = getAuth(app);
 const rtdb = resolveDb(app);
+
+const g = typeof globalThis !== "undefined" ? globalThis : window;
+g.__ECHANJ_ADMIN_AUTH__ = auth;
 
 let allMinuteRequests = [];
 let usersMap = {};
@@ -45,6 +61,9 @@ let currentSearch = "";
 let busyId = null;
 let pendingRejectId = null;
 let isInitialized = false;
+let isDataListening = false;
+let isRtdbConnected = true;
+let unsubs = [];
 
 function formatHtg(val) {
   const num = Number(val) || 0;
@@ -110,6 +129,38 @@ function getSystemNumberForTx(tx) {
   if (rezo.includes("digicel")) return systemNumbers.digicel || "--";
   if (rezo.includes("natcom")) return systemNumbers.natcom || "--";
   return "--";
+}
+
+function renderConnectionBanner() {
+  let banner = document.getElementById("admin-rtdb-conn-banner");
+  if (!banner) {
+    const target =
+      document.getElementById("admin-minit-users-view")?.parentElement ||
+      document.body;
+    banner = document.createElement("div");
+    banner.id = "admin-rtdb-conn-banner";
+    banner.style.cssText = [
+      "display:none",
+      "margin:0 0 12px",
+      "padding:10px 14px",
+      "border-radius:10px",
+      "font-size:0.88rem",
+      "font-weight:600",
+      "background:rgba(245,158,11,0.16)",
+      "border:1px solid rgba(245,158,11,0.45)",
+      "color:#fde68a"
+    ].join(";");
+    target.prepend(banner);
+  }
+
+  if (!navigator.onLine || !isRtdbConnected) {
+    banner.textContent = !navigator.onLine
+      ? "Pa gen koneksyon entènèt kounye a. Done admin yo ap re-senkronize otomatikman."
+      : "Rekoneksyon ak baz done Firebase an kou...";
+    banner.style.display = "block";
+  } else {
+    banner.style.display = "none";
+  }
 }
 
 function updateStats(usersCount) {
@@ -316,6 +367,7 @@ function renderUserDetailView() {
 function renderEchanjView() {
   const usersList = buildUsersSummary();
   updateStats(usersList.length);
+  renderConnectionBanner();
 
   document.querySelectorAll("[data-minit-filter]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.minitFilter === currentFilter);
@@ -455,44 +507,93 @@ async function deleteRequest(id) {
   }
 }
 
+function stopDataListeners() {
+  unsubs.forEach((fn) => {
+    try { fn(); } catch (_) {}
+  });
+  unsubs = [];
+  isDataListening = false;
+}
+
 function listenToData() {
-  onValue(ref(rtdb, "users"), (snap) => {
-    const next = {};
-    if (snap.exists()) {
-      snap.forEach((child) => {
-        next[child.key] = child.val() || {};
+  if (isDataListening) return;
+  isDataListening = true;
+
+  unsubs.push(
+    onValue(ref(rtdb, ".info/connected"), (snap) => {
+      isRtdbConnected = Boolean(snap.val());
+      renderConnectionBanner();
+    })
+  );
+
+  unsubs.push(
+    onValue(ref(rtdb, "users"), (snap) => {
+      const next = {};
+      if (snap.exists()) {
+        snap.forEach((child) => {
+          next[child.key] = child.val() || {};
+        });
+      }
+      usersMap = next;
+      renderEchanjView();
+    })
+  );
+
+  unsubs.push(
+    onValue(ref(rtdb, "settings/systemNumbers"), (snap) => {
+      const val = snap.exists() ? (snap.val() || {}) : {};
+      systemNumbers = {
+        digicel: val.digicel || "",
+        natcom: val.natcom || ""
+      };
+      renderEchanjView();
+    })
+  );
+
+  unsubs.push(
+    onValue(ref(rtdb, "transactions"), (snap) => {
+      const list = [];
+      if (snap.exists()) {
+        snap.forEach((child) => {
+          const val = child.val() || {};
+          const item = { id: child.key, ...val };
+          if (isMinuteExchange(item)) list.push(item);
+        });
+      }
+      list.sort((a, b) => {
+        const aP = normalizeStatus(a.status) === "pending";
+        const bP = normalizeStatus(b.status) === "pending";
+        if (aP !== bP) return aP ? -1 : 1;
+        return getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt);
       });
-    }
-    usersMap = next;
-    renderEchanjView();
+      allMinuteRequests = list;
+      renderEchanjView();
+    })
+  );
+}
+
+function bindLifecycleEvents() {
+  window.addEventListener("online", () => {
+    try { goOnline(rtdb); } catch (_) {}
+    renderConnectionBanner();
   });
 
-  onValue(ref(rtdb, "settings/systemNumbers"), (snap) => {
-    const val = snap.exists() ? (snap.val() || {}) : {};
-    systemNumbers = {
-      digicel: val.digicel || "",
-      natcom: val.natcom || ""
-    };
-    renderEchanjView();
+  window.addEventListener("offline", () => {
+    isRtdbConnected = false;
+    renderConnectionBanner();
   });
 
-  onValue(ref(rtdb, "transactions"), (snap) => {
-    const list = [];
-    if (snap.exists()) {
-      snap.forEach((child) => {
-        const val = child.val() || {};
-        const item = { id: child.key, ...val };
-        if (isMinuteExchange(item)) list.push(item);
-      });
+  window.addEventListener("pagehide", () => {
+    stopDataListeners();
+    try { goOffline(rtdb); } catch (_) {}
+  });
+
+  window.addEventListener("pageshow", (event) => {
+    try { goOnline(rtdb); } catch (_) {}
+    if (auth.currentUser && (event.persisted || !isDataListening)) {
+      listenToData();
     }
-    list.sort((a, b) => {
-      const aP = normalizeStatus(a.status) === "pending";
-      const bP = normalizeStatus(b.status) === "pending";
-      if (aP !== bP) return aP ? -1 : 1;
-      return getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt);
-    });
-    allMinuteRequests = list;
-    renderEchanjView();
+    renderConnectionBanner();
   });
 }
 
@@ -546,10 +647,16 @@ function initAdminEchanj() {
   document.getElementById("btn-cancel-reject-minit")?.addEventListener("click", closeRejectModal);
   document.getElementById("btn-confirm-reject-minit")?.addEventListener("click", confirmRejectRequest);
 
+  bindLifecycleEvents();
   listenToData();
 }
 
 onAuthStateChanged(auth, (user) => {
-  if (user) initAdminEchanj();
+  if (user) {
+    try { goOnline(rtdb); } catch (_) {}
+    initAdminEchanj();
+    if (!isDataListening) listenToData();
+  } else {
+    stopDataListeners();
+  }
 });
-```[cite: 15]
