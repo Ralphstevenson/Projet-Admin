@@ -1,18 +1,49 @@
 import {
+  getApp,
+  getApps,
+  initializeApp
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import {
   getDatabase,
   ref,
-  onValue,
-  update
+  onValue
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-function resolveRtdb() {
-  if (window.__ECHANJ_RTDB__) return window.__ECHANJ_RTDB__;
-  if (window.__ECHANJ_FIREBASE_APP__) return getDatabase(window.__ECHANJ_FIREBASE_APP__);
-  return getDatabase();
-}
-
-const rtdb = resolveRtdb();
+const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
 const OPERATOR_FEES_PATH = "settings/siteControl/operatorFees";
+
+function resolveRtdb() {
+  const g = typeof globalThis !== "undefined" ? globalThis : window;
+  if (g.__ECHANJ_ADMIN_RTDB__) return g.__ECHANJ_ADMIN_RTDB__;
+  if (g.__ECHANJ_RTDB__) return g.__ECHANJ_RTDB__;
+
+  const app =
+    g.__ECHANJ_ADMIN_APP__ ||
+    g.__ECHANJ_FIREBASE_APP__ ||
+    (getApps().length ? getApp() : null);
+
+  if (!app) {
+    if (g.__ECHANJ_FIREBASE_CONFIG__?.apiKey) {
+      const created = initializeApp(g.__ECHANJ_FIREBASE_CONFIG__);
+      g.__ECHANJ_FIREBASE_APP__ = created;
+      g.__ECHANJ_ADMIN_APP__ = created;
+      return getDatabase(created, DEFAULT_RTDB_URL);
+    }
+    return null;
+  }
+
+  const dbUrl = String(g.__ECHANJ_RTDB_URL__ || app?.options?.databaseURL || DEFAULT_RTDB_URL)
+    .trim()
+    .replace(/\/+$/, "");
+
+  const db = /^https?:\/\/.+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(dbUrl)
+    ? getDatabase(app, dbUrl)
+    : getDatabase(app);
+
+  g.__ECHANJ_RTDB__ = db;
+  g.__ECHANJ_ADMIN_RTDB__ = db;
+  return db;
+}
 
 window.__OPERATOR_FEES__ = {
   natcom: 16.5,
@@ -73,57 +104,48 @@ function syncOperatorFeeInputs(rawFees = {}) {
   window.dispatchEvent(new CustomEvent("echanj:operatorFeesUpdated", { detail: nextFees }));
 }
 
-function showFeeStatus(message, isError = false) {
-  const statusEl = document.getElementById("site-control-status");
-  if (!statusEl) return;
-  statusEl.textContent = message;
-  statusEl.style.color = isError ? "#ef4444" : "#22c55e";
-}
+let listenerAttached = false;
 
-async function saveOperatorFeesToFirebase(nextFees) {
-  await update(ref(rtdb, OPERATOR_FEES_PATH), {
-    natcom: Number(nextFees.natcom),
-    digicel: Number(nextFees.digicel),
-    updatedAt: Date.now()
-  });
-}
+function attachOperatorFeesListener() {
+  if (listenerAttached) return;
+  const rtdb = resolveRtdb();
+  if (!rtdb) return;
+  listenerAttached = true;
 
-document.addEventListener("DOMContentLoaded", () => {
-  const natcomInput = document.getElementById("ctrl-fee-natcom");
-  const digicelInput = document.getElementById("ctrl-fee-digicel");
-  const formEl = document.getElementById("site-control-form");
-
-  syncOperatorFeeInputs(window.__OPERATOR_FEES__);
-
-  onValue(ref(rtdb, OPERATOR_FEES_PATH), (snapshot) => {
-    if (snapshot.exists()) {
-      syncOperatorFeeInputs(snapshot.val() || {});
-    } else {
-      syncOperatorFeeInputs({ natcom: 16.5, digicel: 18.5 });
+  onValue(
+    ref(rtdb, OPERATOR_FEES_PATH),
+    (snapshot) => {
+      if (snapshot.exists()) {
+        syncOperatorFeeInputs(snapshot.val() || {});
+      } else {
+        syncOperatorFeeInputs({ natcom: 16.5, digicel: 18.5 });
+      }
+    },
+    (err) => {
+      console.warn("Erè lekti frè operatè:", err?.message || err);
     }
-  });
+  );
+}
 
-  if (formEl) {
-    formEl.addEventListener("submit", async () => {
-      if (window.__ECHANJ_ADMIN__ && !window.__ECHANJ_ADMIN__.isReady()) {
-        showFeeStatus("Debloke sesyon PIN admin lan anvan.", true);
-        return;
-      }
-
-      const current = window.__OPERATOR_FEES__ || { natcom: 16.5, digicel: 18.5 };
-      const natcomVal = parseFeeInput(natcomInput?.value, current.natcom);
-      const digicelVal = parseFeeInput(digicelInput?.value, current.digicel);
-
-      const updated = { natcom: natcomVal, digicel: digicelVal };
-      window.__OPERATOR_FEES__ = updated;
-
-      try {
-        await saveOperatorFeesToFirebase(updated);
-        showFeeStatus(`Frè anrejistre: Natcom ${natcomVal}% • Digicel ${digicelVal}%.`);
-      } catch (err) {
-        console.error("Erè anrejistreman frè operatè:", err);
-        showFeeStatus("Erè anrejistreman frè operatè: " + err.message, true);
-      }
-    });
+function initOperatorFees() {
+  syncOperatorFeeInputs(window.__OPERATOR_FEES__);
+  attachOperatorFeesListener();
+  if (!listenerAttached) {
+    setTimeout(attachOperatorFeesListener, 350);
   }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initOperatorFees);
+} else {
+  initOperatorFees();
+}
+
+window.addEventListener("echanj:siteControlUpdated", (ev) => {
+  const detail = ev?.detail;
+  if (!detail) return;
+  syncOperatorFeeInputs({
+    natcom: detail.feeNatcom ?? detail.operatorFees?.natcom,
+    digicel: detail.feeDigicel ?? detail.operatorFees?.digicel
+  });
 });
