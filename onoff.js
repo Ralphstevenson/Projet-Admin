@@ -14,14 +14,18 @@ function resolveRtdb() {
   const g = typeof globalThis !== "undefined" ? globalThis : window;
   if (g.__ECHANJ_ADMIN_RTDB__) return g.__ECHANJ_ADMIN_RTDB__;
   if (g.__ECHANJ_RTDB__) return g.__ECHANJ_RTDB__;
+
   const app = g.__ECHANJ_ADMIN_APP__ || g.__ECHANJ_FIREBASE_APP__;
   if (!app) return null;
+
   const dbUrl = String(g.__ECHANJ_RTDB_URL__ || app?.options?.databaseURL || DEFAULT_RTDB_URL)
     .trim()
     .replace(/\/+$/, "");
+
   const db = /^https?:\/\/.+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(dbUrl)
     ? getDatabase(app, dbUrl)
     : getDatabase(app);
+
   g.__ECHANJ_RTDB__ = db;
   g.__ECHANJ_ADMIN_RTDB__ = db;
   return db;
@@ -78,7 +82,9 @@ function setStatus(msg, isError = false) {
   }
   if (msg && !isError) {
     statusTimer = setTimeout(() => {
-      if (statusEl.textContent === msg) statusEl.textContent = "";
+      if (statusEl.textContent === msg) {
+        statusEl.textContent = "";
+      }
     }, 4500);
   }
 }
@@ -86,7 +92,9 @@ function setStatus(msg, isError = false) {
 function setSaveBusy(busy) {
   const { saveBtn } = getDomRefs();
   if (!saveBtn) return;
-  if (!saveBtn.dataset.defaultHtml) saveBtn.dataset.defaultHtml = saveBtn.innerHTML;
+  if (!saveBtn.dataset.defaultHtml) {
+    saveBtn.dataset.defaultHtml = saveBtn.innerHTML;
+  }
   saveBtn.disabled = Boolean(busy);
   saveBtn.innerHTML = busy
     ? '<i class="fas fa-spinner fa-spin"></i> Ap anrejistre...'
@@ -124,11 +132,11 @@ function applySiteControlData(data = {}) {
   window.__ADMIN_SITE_CONTROL__ = normalized;
   window.__SITE_CONTROL__ = normalized;
 
-  const setVal = (el, v) => {
-    if (el && document.activeElement !== el) el.value = v;
+  const setVal = (el, val) => {
+    if (el && document.activeElement !== el) el.value = val;
   };
-  const setChk = (el, v) => {
-    if (el && document.activeElement !== el) el.checked = Boolean(v);
+  const setChk = (el, val) => {
+    if (el && document.activeElement !== el) el.checked = Boolean(val);
   };
 
   setVal(dom.rateBuy, normalized.rateBuy);
@@ -152,6 +160,7 @@ function collectPayload() {
   const dom = getDomRefs();
   const sysFee = parseNonNegativeNumber(dom.systemFee?.value, 16.5);
   const auth = resolveAuth();
+
   return {
     rateBuy: parseNonNegativeNumber(dom.rateBuy?.value, 0),
     rateSell: parseNonNegativeNumber(dom.rateSell?.value, 0),
@@ -194,7 +203,12 @@ function attachSiteControlListener() {
           exchangeActive: true,
           withdrawActive: true,
           maintenanceMode: false,
-          channels: { digicel: true, natcom: true, usdt_bep20: true, trx_trc20: true }
+          channels: {
+            digicel: true,
+            natcom: true,
+            usdt_bep20: true,
+            trx_trc20: true
+          }
         });
       }
     },
@@ -243,7 +257,8 @@ function bindFormSubmit() {
       window.dispatchEvent(new CustomEvent("echanj:siteControlUpdated", { detail: payload }));
       setStatus("Paramèt sit la anrejistre avèk siksè.", false);
     } catch (err) {
-      setStatus(`Erè lè w ap anrejistre (${err?.code || "rtdb/error"}).`, true);
+      const code = err?.code || "rtdb/error";
+      setStatus(`Erè lè w ap anrejistre (${code}).`, true);
     } finally {
       setSaveBusy(false);
     }
