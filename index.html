@@ -6,21 +6,19 @@
     <title>Echanj Plus - Admin Panel</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="./style.css">
-    <link rel="stylesheet" href="./onoff.css">
-    <link rel="stylesheet" href="./echanj.css">
-    <link rel="stylesheet" href="./retre.css">
-    <link rel="stylesheet" href="./admin-chat.css">
-    <link rel="stylesheet" href="./admin-field-agents.css">
-    <link rel="stylesheet" href="./istorik-admin.css">
-    <link rel="stylesheet" href="./agent-control.css">
-     <link rel="stylesheet" href="./admin-fraud.css">
+    <link rel="stylesheet" href="./style.css?v=20261220">
+    <link rel="stylesheet" href="./onoff.css?v=20261220">
+    <link rel="stylesheet" href="./echanj.css?v=20261220">
+    <link rel="stylesheet" href="./retre.css?v=20261220">
+    <link rel="stylesheet" href="./admin-chat.css?v=20261220">
+    <link rel="stylesheet" href="./admin-field-agents.css?v=20261220">
+    <link rel="stylesheet" href="./istorik-admin.css?v=20261220">
+    <link rel="stylesheet" href="./agent-control.css?v=20261220">
+    <link rel="stylesheet" href="./admin-fraud.css?v=20261220">
 </head>
 <body>
 
-    <!-- ============================================================ -->
     <!-- 1. EKRAN KONEKSYON ADMIN (GMAIL + MODPAS) -->
-    <!-- ============================================================ -->
     <div id="auth-screen" class="auth-container">
         <div class="auth-box">
             <div class="brand-logo">
@@ -30,12 +28,12 @@
 
             <form id="admin-login-form">
                 <div class="input-group">
-                    <label><i class="fas fa-envelope"></i> Imèl Admin</label>
+                    <label for="admin-email"><i class="fas fa-envelope"></i> Imèl Admin</label>
                     <input type="email" id="admin-email" placeholder="Antre Gmail admin ou..." required autocomplete="email">
                 </div>
 
                 <div class="input-group">
-                    <label><i class="fas fa-lock"></i> Modpas</label>
+                    <label for="admin-password"><i class="fas fa-lock"></i> Modpas</label>
                     <input type="password" id="admin-password" placeholder="••••••••" required autocomplete="current-password">
                 </div>
 
@@ -49,9 +47,7 @@
         </div>
     </div>
 
-    <!-- ============================================================ -->
-    <!-- 2. PANÈL ADMIN PRENSIPAL (KACHE JISKASKE ADMIN KONEKTE) -->
-    <!-- ============================================================ -->
+    <!-- 2. PANÈL ADMIN PRENSIPAL -->
     <div id="admin-panel" class="app-container hidden">
 
         <header class="top-header">
@@ -64,15 +60,13 @@
                 </div>
             </div>
 
-            <button id="btn-logout" class="btn-logout-icon" title="Dekonekte">
+            <button type="button" id="btn-logout" class="btn-logout-icon" title="Dekonekte">
                 <i class="fas fa-power-off"></i>
             </button>
         </header>
 
-        <!-- BACKDROP MOBIL POU SIDEBAR -->
         <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop hidden"></div>
 
-        <!-- SIDEBAR ADMIN -->
         <aside id="admin-sidebar" class="admin-sidebar" aria-label="Meni Lateral Admin">
             <div class="admin-sidebar-head">
                 <span class="admin-sidebar-title">Meni Kontwòl</span>
@@ -109,7 +103,7 @@
                     <span>Balans, Fwod &amp; Kado</span>
                 </button>
                 <button type="button" class="sidebar-link" data-target="sec-fraud">
-                    <i class="fas fa-fraud"></i>
+                    <i class="fas fa-user-secret"></i>
                     <span>Sistem Fwod</span>
                 </button>
             </nav>
@@ -117,14 +111,13 @@
 
         <main class="admin-main">
 
-            <!-- SEKSYON 0: BARYÈ PIN ADMIN (1YE FWA / VERIFIKASYON) -->
+            <!-- SEKSYON 0: BARYÈ PIN ADMIN -->
             <section id="sec-admin-pin-gate" class="admin-section">
                 <div class="dashboard-header">
                     <h2>Sekirite Sesyon Admin</h2>
                     <p>Verifikasyon PIN anrejistre nan Firebase pou pwoteje aksyon sansib yo.</p>
                 </div>
 
-                <!-- 1ye fwa sèlman: Kreye PIN -->
                 <div id="admin-pin-create-card" class="settings-container hidden">
                     <h3><i class="fas fa-key"></i> Premye Koneksyon — Kreye PIN Admin</h3>
                     <p class="text-muted small">Kont ou konekte pou premye fwa. Kreye yon PIN (4 a 8 chif) ki pral sove sou fòm sekirize nan Firebase.</p>
@@ -132,11 +125,11 @@
                     <form id="admin-create-pin-form">
                         <div class="form-grid">
                             <div class="input-group">
-                                <label><i class="fas fa-lock"></i> Nouvo PIN Admin</label>
+                                <label for="new-admin-pin"><i class="fas fa-lock"></i> Nouvo PIN Admin</label>
                                 <input type="password" id="new-admin-pin" inputmode="numeric" maxlength="8" placeholder="Ex: 4829" required autocomplete="new-password">
                             </div>
                             <div class="input-group">
-                                <label><i class="fas fa-check-circle"></i> Konfime PIN Admin</label>
+                                <label for="confirm-admin-pin"><i class="fas fa-check-circle"></i> Konfime PIN Admin</label>
                                 <input type="password" id="confirm-admin-pin" inputmode="numeric" maxlength="8" placeholder="Repete PIN lan" required autocomplete="new-password">
                             </div>
                         </div>
@@ -149,7 +142,6 @@
                     </form>
                 </div>
 
-                <!-- Tout lòt fwa: Antre PIN -->
                 <div id="admin-pin-verify-card" class="settings-container hidden">
                     <h3><i class="fas fa-user-shield"></i> Antre PIN Sekirite Admin</h3>
                     <p class="text-muted small">Antre PIN ou te anrejistre nan Firebase la pou debloke panèl kontwòl la.</p>
@@ -157,7 +149,7 @@
                     <form id="admin-verify-pin-form">
                         <div class="form-grid">
                             <div class="input-group">
-                                <label><i class="fas fa-lock"></i> Kòd PIN</label>
+                                <label for="verify-admin-pin"><i class="fas fa-lock"></i> Kòd PIN</label>
                                 <input type="password" id="verify-admin-pin" inputmode="numeric" maxlength="8" placeholder="Antre PIN ou..." required autocomplete="off">
                             </div>
                         </div>
@@ -289,8 +281,7 @@
                 </div>
             </section>
 
-
-<!-- SEKSYON 2: ECHANJ MINIT SÈLMAN (PA MELANJE AK LÒT DEMANN) -->
+            <!-- SEKSYON 2: ECHANJ MINIT SÈLMAN -->
             <section id="sec-echanj" class="admin-section hidden">
                 <div class="dashboard-header">
                     <h2>Demann Echanj Minit</h2>
@@ -310,19 +301,12 @@
                     </div>
 
                     <div class="admin-minit-search-bar">
-                        <input
-                            type="text"
-                            id="admin-minit-search-input"
-                            placeholder="Chèche pa nimewo ki voye minit, nimewo sistèm, non oswa ID..."
-                            aria-label="Chèche demann echanj minit"
-                        >
+                        <input type="text" id="admin-minit-search-input" placeholder="Chèche pa nimewo ki voye minit, nimewo sistèm, non oswa ID..." aria-label="Chèche demann echanj minit">
                         <button type="button" id="btn-clear-minit-search" class="btn-secondary">Efase</button>
                     </div>
 
-                    <!-- VI 1: LIS ITILIZATÈ KI GEN DEMANN -->
                     <div id="admin-minit-users-view" class="admin-minit-users-list"></div>
 
-                    <!-- VI 2: PAJ DEMANN MOUN LAN NÈT (AVÈK KLAS: TOUT, AN ATANT, REJTE, APWOUVE) -->
                     <div id="admin-minit-user-detail-view" class="admin-minit-user-detail hidden">
                         <div class="admin-user-detail-header">
                             <button type="button" id="btn-back-to-minit-users" class="btn-secondary">
@@ -342,7 +326,6 @@
                     </div>
                 </div>
 
-                <!-- MODAL REZON REJÈ DEMANN ECHANJ MINIT -->
                 <div id="admin-reject-minit-modal" class="modal-echanj hidden">
                     <div class="modal-content">
                         <button type="button" id="btn-close-reject-minit" class="close-modal" aria-label="Fèmen">&times;</button>
@@ -351,13 +334,7 @@
 
                         <div class="form-group-custom">
                             <label for="admin-reject-reason-input">Rezon Rejè a</label>
-                            <input
-                                type="text"
-                                id="admin-reject-reason-input"
-                                maxlength="180"
-                                list="admin-reject-reason-suggestions"
-                                placeholder="Ex: Minit pa rive sou nimewo a / Montan pa koresponn"
-                            >
+                            <input type="text" id="admin-reject-reason-input" maxlength="180" list="admin-reject-reason-suggestions" placeholder="Ex: Minit pa rive sou nimewo a / Montan pa koresponn">
                             <datalist id="admin-reject-reason-suggestions">
                                 <option value="Minit pa rive sou nimewo a"></option>
                                 <option value="Montan pa koresponn"></option>
@@ -373,9 +350,8 @@
                     </div>
                 </div>
             </section>
-            
 
-            <!-- SEKSYON 3: RETRÈ (MONCASH & NATCASH) -->
+            <!-- SEKSYON 3: RETRÈ -->
             <section id="sec-retre" class="admin-section hidden">
                 <div class="dashboard-header">
                     <h2>Demann Retrè</h2>
@@ -393,10 +369,8 @@
                         <input type="text" id="admin-retre-search" placeholder="Chèche non itilizatè, nimewo, titulè oswa UID...">
                     </div>
 
-                    <!-- VI 1: LIS ITILIZATÈ KI GEN DEMANN RETRÈ -->
                     <div id="admin-retre-users-view" class="admin-retre-users-list"></div>
 
-                    <!-- VI 2: PAJ DEMANN RETRÈ MOUN LAN NÈT -->
                     <div id="admin-retre-user-detail-view" class="admin-retre-user-detail hidden">
                         <div class="admin-retre-detail-header">
                             <button type="button" id="btn-back-to-retre-users" class="btn-retre-back">
@@ -416,7 +390,6 @@
                     </div>
                 </div>
 
-                <!-- MODAL REZON REJÈ DEMANN RETRÈ -->
                 <div id="admin-reject-retre-modal" class="admin-retre-modal hidden">
                     <div class="admin-retre-modal-box">
                         <button type="button" id="btn-close-reject-retre" class="admin-retre-modal-close" aria-label="Fèmen">&times;</button>
@@ -425,13 +398,7 @@
 
                         <div class="admin-retre-field">
                             <label for="admin-reject-retre-reason-input">Rezon Rejè a</label>
-                            <input
-                                type="text"
-                                id="admin-reject-retre-reason-input"
-                                maxlength="180"
-                                list="admin-reject-retre-suggestions"
-                                placeholder="Ex: Non titulè pa koresponn / Nimewo pa aktif"
-                            >
+                            <input type="text" id="admin-reject-retre-reason-input" maxlength="180" list="admin-reject-retre-suggestions" placeholder="Ex: Non titulè pa koresponn / Nimewo pa aktif">
                             <datalist id="admin-reject-retre-suggestions">
                                 <option value="Non titulè a pa koresponn ak kont lan"></option>
                                 <option value="Nimewo telefòn lan pa aktif"></option>
@@ -464,7 +431,6 @@
                         </button>
                     </div>
 
-                    <!-- 4 Kat Rezime -->
                     <div class="admin-ist-stats">
                         <div class="ist-stat-box">
                             <span class="ist-stat-label">Kliyan</span>
@@ -484,16 +450,10 @@
                         </div>
                     </div>
 
-                    <!-- Filtè Rechèch, Dat, Estati ak Reyinisyalize (avèk konfimasyon Wi / Non) -->
                     <div class="admin-ist-controls">
                         <div class="ist-search-wrap">
                             <i class="fas fa-search"></i>
-                            <input
-                                type="text"
-                                id="admin-ist-search"
-                                class="ist-input"
-                                placeholder="Chèche non kliyan, ID, UID, nimewo, rezo (MonCash, NatCash, BEP20) oswa TXID..."
-                            >
+                            <input type="text" id="admin-ist-search" class="ist-input" placeholder="Chèche non kliyan, ID, UID, nimewo, rezo (MonCash, NatCash, BEP20) oswa TXID...">
                         </div>
 
                         <div class="ist-filter-grid">
@@ -513,12 +473,10 @@
                         </div>
                     </div>
 
-                    <!-- VI 1: LIS TOUT KLIYAN YO PA NON -->
                     <div id="admin-ist-clients-view" class="ist-clients-list">
                         <div class="ist-empty-box">N ap chache lis kliyan yo...</div>
                     </div>
 
-                    <!-- VI 2: TOUT TRANZAKSYON KLIYAN AN NÈT LÈ W KLIKE SOU NON LI -->
                     <div id="admin-ist-client-detail-view" class="ist-client-detail hidden">
                         <div class="ist-detail-top">
                             <button type="button" id="btn-back-to-ist-clients" class="btn-ist-back">
@@ -540,7 +498,6 @@
                     </div>
                 </div>
 
-                <!-- MODAL KONFIMASYON REYINISYALIZE (WI / NON) -->
                 <div id="admin-ist-reset-modal" class="ist-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ist-reset-title">
                     <div class="ist-modal-card">
                         <div class="ist-modal-head">
@@ -557,7 +514,6 @@
                     </div>
                 </div>
 
-                <!-- MODAL DETAY TRANZAKSYON -->
                 <div id="admin-ist-detail-modal" class="ist-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-ist-modal-title">
                     <div class="ist-modal-card">
                         <div class="ist-modal-head">
@@ -571,7 +527,6 @@
                     </div>
                 </div>
 
-                <!-- MODAL REZON REJÈ TRANZAKSYON -->
                 <div id="admin-ist-reject-modal" class="ist-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-ist-reject-title">
                     <div class="ist-modal-card">
                         <div class="ist-modal-head">
@@ -580,12 +535,7 @@
                         </div>
                         <div class="ist-modal-body">
                             <label for="admin-ist-reject-reason" class="ist-modal-label">Ekri rezon an pou kliyan an:</label>
-                            <input
-                                type="text"
-                                id="admin-ist-reject-reason"
-                                class="ist-input"
-                                placeholder="Ex: Nimewo oswa referans pa koresponn..."
-                            >
+                            <input type="text" id="admin-ist-reject-reason" class="ist-input" placeholder="Ex: Nimewo oswa referans pa koresponn...">
                         </div>
                         <div class="ist-modal-foot">
                             <button type="button" id="btn-cancel-ist-reject" class="btn-ist-no">Anile</button>
@@ -595,13 +545,12 @@
                 </div>
             </section>
 
-            <!-- SEKSYON 5: CHAT ASISTANS 24/7 & AJAN (9h30 - 4h30) -->
+            <!-- SEKSYON 5: CHAT ASISTANS -->
             <section id="sec-chat" class="admin-section hidden" aria-label="Chat Asistans & Ajan">
                 <div class="dashboard-header">
                     <h2>Sant Asistans &amp; Chat Ajan</h2>
                     <p>Chak kliyan gen konvèsasyon pèsonèl li • Ajan imen disponib 9h30 AM – 4h30 PM.</p>
                 </div>
-
                 <div id="ep-admin-chat-mount"></div>
             </section>
 
@@ -616,22 +565,10 @@
                     <div id="ep-admin-toast" class="ep-admin-toast" role="status" aria-live="polite" style="display: none;"></div>
 
                     <div class="ep-admin-stats" aria-label="Estatistik ajan teren">
-                        <div class="ep-stat-card">
-                            <span>Total Ajan</span>
-                            <strong id="stat-total-agents">0</strong>
-                        </div>
-                        <div class="ep-stat-card is-green">
-                            <span>Disponib Kounye a</span>
-                            <strong id="stat-online-agents">0</strong>
-                        </div>
-                        <div class="ep-stat-card is-amber">
-                            <span>Fèmen / Okipe</span>
-                            <strong id="stat-offline-agents">0</strong>
-                        </div>
-                        <div class="ep-stat-card is-muted">
-                            <span>Dezaktive</span>
-                            <strong id="stat-inactive-agents">0</strong>
-                        </div>
+                        <div class="ep-stat-card"><span>Total Ajan</span><strong id="stat-total-agents">0</strong></div>
+                        <div class="ep-stat-card is-green"><span>Disponib Kounye a</span><strong id="stat-online-agents">0</strong></div>
+                        <div class="ep-stat-card is-amber"><span>Fèmen / Okipe</span><strong id="stat-offline-agents">0</strong></div>
+                        <div class="ep-stat-card is-muted"><span>Dezaktive</span><strong id="stat-inactive-agents">0</strong></div>
                     </div>
 
                     <div class="ep-admin-grid">
@@ -656,11 +593,7 @@
                                             <img id="ep-photo-preview-img" src="" alt="Foto ajan" style="display: none;">
                                             <i id="ep-photo-preview-icon" class="fas fa-user"></i>
                                         </div>
-                                        <input
-                                            type="url"
-                                            id="agent-photo-url"
-                                            placeholder="Kole lyen foto dirèk la (https://...jpg / .png / .webp)"
-                                        >
+                                        <input type="url" id="agent-photo-url" placeholder="Kole lyen foto dirèk la (https://...jpg / .png / .webp)">
                                     </div>
                                     <small class="ep-field-hint">Kole lyen dirèk imaj la — foto a ap parèt nan ti sèk la otomatikman.</small>
                                 </div>
@@ -702,22 +635,10 @@
                                 <div class="ep-field-group">
                                     <label>Sèvis Ajan an Bay</label>
                                     <div class="ep-services-checks">
-                                        <label class="ep-check-chip">
-                                            <input type="checkbox" class="agent-service-cb" value="Minit Digicel" checked>
-                                            <span>Minit Digicel</span>
-                                        </label>
-                                        <label class="ep-check-chip">
-                                            <input type="checkbox" class="agent-service-cb" value="Minit Natcom" checked>
-                                            <span>Minit Natcom</span>
-                                        </label>
-                                        <label class="ep-check-chip">
-                                            <input type="checkbox" class="agent-service-cb" value="Plan Entènèt" checked>
-                                            <span>Plan Entènèt</span>
-                                        </label>
-                                        <label class="ep-check-chip">
-                                            <input type="checkbox" class="agent-service-cb" value="Rechaj Rapid">
-                                            <span>Rechaj Rapid</span>
-                                        </label>
+                                        <label class="ep-check-chip"><input type="checkbox" class="agent-service-cb" value="Minit Digicel" checked><span>Minit Digicel</span></label>
+                                        <label class="ep-check-chip"><input type="checkbox" class="agent-service-cb" value="Minit Natcom" checked><span>Minit Natcom</span></label>
+                                        <label class="ep-check-chip"><input type="checkbox" class="agent-service-cb" value="Plan Entènèt" checked><span>Plan Entènèt</span></label>
+                                        <label class="ep-check-chip"><input type="checkbox" class="agent-service-cb" value="Rechaj Rapid"><span>Rechaj Rapid</span></label>
                                     </div>
                                     <input type="text" id="agent-custom-services" placeholder="Lòt sèvis (separe pa vigil si plizyè)">
                                 </div>
@@ -725,18 +646,12 @@
                                 <div class="ep-row-2 ep-toggles-row">
                                     <label class="ep-switch-box">
                                         <input type="checkbox" id="agent-available" checked>
-                                        <div>
-                                            <strong>Disponib Kounye a</strong>
-                                            <small>Parèt vèt "Disponib" sou sit kliyan an</small>
-                                        </div>
+                                        <div><strong>Disponib Kounye a</strong><small>Parèt vèt "Disponib" sou sit kliyan an</small></div>
                                     </label>
 
                                     <label class="ep-switch-box">
                                         <input type="checkbox" id="agent-active" checked>
-                                        <div>
-                                            <strong>Kont Aktif</strong>
-                                            <small>Vizib nan lis kliyan Échanj Plus la</small>
-                                        </div>
+                                        <div><strong>Kont Aktif</strong><small>Vizib nan lis kliyan Échanj Plus la</small></div>
                                     </label>
                                 </div>
 
@@ -745,7 +660,6 @@
                                         <i class="fas fa-floppy-disk"></i>
                                         <span id="ep-submit-btn-text">Anrejistre Ajan an</span>
                                     </button>
-
                                     <button type="button" id="ep-cancel-edit-btn" class="ep-btn ep-btn-secondary" style="display: none;">
                                         <i class="fas fa-xmark"></i> Anile Modifikasyon
                                     </button>
@@ -756,9 +670,7 @@
                         <div class="ep-admin-panel">
                             <div class="ep-panel-head">
                                 <h3><i class="fas fa-users-gear"></i> Lis Ajan Teren (<span id="ep-admin-list-count">0</span>)</h3>
-                                <button type="button" id="ep-admin-reset-top" class="ep-btn ep-btn-ghost">
-                                    <i class="fas fa-plus"></i> Nouvo Ajan
-                                </button>
+                                <button type="button" id="ep-admin-reset-top" class="ep-btn ep-btn-ghost"><i class="fas fa-plus"></i> Nouvo Ajan</button>
                             </div>
 
                             <div class="ep-admin-toolbar">
@@ -783,9 +695,7 @@
                 </div>
             </section>
 
-
-
-<!-- SEKSYON FWOD & SEKIRITE (ADMIN) -->
+            <!-- SEKSYON FWOD & SEKIRITE -->
             <section id="sec-fraud" class="admin-section hidden">
                 <div class="dashboard-header">
                     <h2>Sant Fwod &amp; Sekirite</h2>
@@ -805,12 +715,7 @@
                         <button type="button" data-fraud-filter="resolved">Rezoud</button>
                         <button type="button" data-fraud-filter="blocked_users">Kont Bloke</button>
 
-                        <input
-                            type="text"
-                            id="admin-fraud-search"
-                            placeholder="Chèche pa UID, rezon, kontekst oswa montan..."
-                            aria-label="Chèche nan alèt fwod"
-                        >
+                        <input type="text" id="admin-fraud-search" placeholder="Chèche pa UID, rezon, kontekst oswa montan..." aria-label="Chèche nan alèt fwod">
                         <button type="button" id="btn-clear-fraud-search" class="btn-secondary">Efase</button>
                     </div>
 
@@ -818,9 +723,7 @@
                 </div>
             </section>
 
-            
-
-            <!-- SEKSYON 7: SANT KONTWÒL AJAN (BALANS, FWOD, NIMEWO MINIT & KADO JENERAL) -->
+            <!-- SEKSYON 7: SANT KONTWÒL AJAN -->
             <section id="sec-sant-ajan" class="admin-section hidden" aria-label="Sant Kontwòl Ajan ak Sistèm">
                 <section id="agent-balance-gift-section" class="agent-section" aria-label="Sant Kontwòl Ajan ak Sistèm">
                     <div class="agent-section-header">
@@ -828,9 +731,6 @@
                         <p>Jere balans tout kont yo, bloke kont fwod, chanje nimewo minit sistèm lan, epi voye kado jeneral.</p>
                     </div>
 
-                    <!-- =========================================================
-                         PATI 1: TOUT KONT KLIYAN & JESYON BALANS
-                         ========================================================= -->
                     <div class="agent-card" id="agent-all-accounts-card">
                         <div class="agent-card-top">
                             <h3>1. Tout Kont Kliyan &amp; Jesyon Balans</h3>
@@ -839,20 +739,13 @@
 
                         <div class="agent-field-group">
                             <label for="agent-account-search">Chèche yon kont (non, telefòn oswa UID)</label>
-                            <input
-                                type="text"
-                                id="agent-account-search"
-                                placeholder="Tape non, nimewo 8 chif oswa UID..."
-                                autocomplete="off"
-                            />
+                            <input type="text" id="agent-account-search" placeholder="Tape non, nimewo 8 chif oswa UID..." autocomplete="off">
                         </div>
 
-                        <!-- Lis tout kont ki anrejistre yo -->
                         <div id="agent-accounts-list" class="agent-accounts-list">
                             <p class="agent-muted">N ap chaje tout kont yo...</p>
                         </div>
 
-                        <!-- Panno detay kont itilizatè ou chwazi a -->
                         <div id="agent-selected-account-panel" class="agent-selected-panel hidden">
                             <div class="agent-selected-header">
                                 <div>
@@ -868,22 +761,12 @@
 
                             <div class="agent-field-group">
                                 <label for="agent-balance-amount">Montan (HTG)</label>
-                                <input
-                                    type="number"
-                                    id="agent-balance-amount"
-                                    min="0"
-                                    step="0.01"
-                                    placeholder="Egzanp: 250.00"
-                                />
+                                <input type="number" id="agent-balance-amount" min="0" step="0.01" placeholder="Egzanp: 250.00">
                             </div>
 
                             <div class="agent-field-group">
                                 <label for="agent-balance-reason">Rezon / Nòt (opsyonèl)</label>
-                                <input
-                                    type="text"
-                                    id="agent-balance-reason"
-                                    placeholder="Egzanp: Depo, koreksyon balans..."
-                                />
+                                <input type="text" id="agent-balance-reason" placeholder="Egzanp: Depo, koreksyon balans...">
                             </div>
 
                             <div class="agent-actions-row">
@@ -896,14 +779,9 @@
                         </div>
                     </div>
 
-                    <!-- =========================================================
-                         PATI 2: KONTWÒL FWOD & BLOKAJ KONT
-                         ========================================================= -->
                     <div class="agent-card agent-fraud-card" id="agent-fraud-control-card">
                         <h3>2. Kontwòl Fwod &amp; Blokaj Kont</h3>
-                        <p class="agent-card-desc">
-                            Chwazi yon kont ki gen aktivite sispèk pou bloke aksè li imedyatman oswa debloke li.
-                        </p>
+                        <p class="agent-card-desc">Chwazi yon kont ki gen aktivite sispèk pou bloke aksè li imedyatman oswa debloke li.</p>
 
                         <div class="agent-field-group">
                             <label for="agent-fraud-user-select">Kont pou trete</label>
@@ -914,98 +792,55 @@
 
                         <div class="agent-field-group">
                             <label for="agent-fraud-reason">Rezon blokaj / fwod</label>
-                            <input
-                                type="text"
-                                id="agent-fraud-reason"
-                                placeholder="Egzanp: Tantativ fwod, fo prèv tranzaksyon..."
-                            />
+                            <input type="text" id="agent-fraud-reason" placeholder="Egzanp: Tantativ fwod, fo prèv tranzaksyon...">
                         </div>
 
                         <div class="agent-actions-row">
-                            <button type="button" id="btn-agent-block-user" class="agent-btn agent-btn-danger">
-                                Bloke Kont lan
-                            </button>
-                            <button type="button" id="btn-agent-unblock-user" class="agent-btn agent-btn-safe">
-                                Debloke Kont lan
-                            </button>
+                            <button type="button" id="btn-agent-block-user" class="agent-btn agent-btn-danger">Bloke Kont lan</button>
+                            <button type="button" id="btn-agent-unblock-user" class="agent-btn agent-btn-safe">Debloke Kont lan</button>
                         </div>
 
                         <div id="agent-fraud-status" class="agent-status-msg" role="status" aria-live="polite"></div>
                     </div>
 
-                    <!-- =========================================================
-                         PATI 3: NIMEWO RESEPSYON MINIT (DIGICEL & NATCOM)
-                         ========================================================= -->
                     <div class="agent-card agent-numbers-card" id="admin-minute-numbers-section">
                         <h3>3. Nimewo Resepsyon Minit Kliyan (Digicel &amp; Natcom)</h3>
-                        <p class="agent-card-desc">
-                            Chanje nimewo Digicel ak Natcom kote kliyan yo voye minit yo. Yo ranplase ansyen yo otomatikman.
-                        </p>
+                        <p class="agent-card-desc">Chanje nimewo Digicel ak Natcom kote kliyan yo voye minit yo. Yo ranplase ansyen yo otomatikman.</p>
 
                         <div class="agent-numbers-grid">
                             <div class="agent-field-group">
                                 <label for="admin-minit-digicel">Nimewo Digicel (Resepsyon Minit)</label>
-                                <input
-                                    type="text"
-                                    id="admin-minit-digicel"
-                                    placeholder="Egzanp: 5093XXXXXXX"
-                                    autocomplete="off"
-                                />
+                                <input type="text" id="admin-minit-digicel" placeholder="Egzanp: 5093XXXXXXX" autocomplete="off">
                             </div>
 
                             <div class="agent-field-group">
                                 <label for="admin-minit-natcom">Nimewo Natcom (Resepsyon Minit)</label>
-                                <input
-                                    type="text"
-                                    id="admin-minit-natcom"
-                                    placeholder="Egzanp: 5094XXXXXXX"
-                                    autocomplete="off"
-                                />
+                                <input type="text" id="admin-minit-natcom" placeholder="Egzanp: 5094XXXXXXX" autocomplete="off">
                             </div>
                         </div>
 
                         <div class="agent-actions-row">
-                            <button type="button" id="btn-save-minit-numbers" class="agent-btn agent-btn-set">
-                                Mete Nimewo Yo Ajou Rapid
-                            </button>
+                            <button type="button" id="btn-save-minit-numbers" class="agent-btn agent-btn-set">Mete Nimewo Yo Ajou Rapid</button>
                         </div>
 
                         <div id="admin-minit-numbers-status" class="agent-status-msg" role="status" aria-live="polite"></div>
                     </div>
 
-                    <!-- =========================================================
-                         PATI 4: KADO BONIS JENERAL POU TOUT ITILIZATÈ
-                         ========================================================= -->
                     <div class="agent-card agent-gift-card" id="agent-general-gift-card">
                         <h3>4. Kado Jeneral Pou Tout Itilizatè</h3>
-                        <p class="agent-card-desc">
-                            Montan w antre a ap ajoute sou balans chak itilizatè ki anrejistre sou Échanj Plus an menm tan.
-                        </p>
+                        <p class="agent-card-desc">Montan w antre a ap ajoute sou balans chak itilizatè ki anrejistre sou Échanj Plus an menm tan.</p>
 
                         <div class="agent-field-group">
                             <label for="agent-gift-amount">Montan Kado Pa Itilizatè (HTG)</label>
-                            <input
-                                type="number"
-                                id="agent-gift-amount"
-                                min="0.01"
-                                step="0.01"
-                                placeholder="Egzanp: 50.00"
-                            />
+                            <input type="number" id="agent-gift-amount" min="0.01" step="0.01" placeholder="Egzanp: 50.00">
                         </div>
 
                         <div class="agent-field-group">
                             <label for="agent-gift-note">Mesaj Kado a</label>
-                            <input
-                                type="text"
-                                id="agent-gift-note"
-                                value="Kado bonis Echanj Plus"
-                                placeholder="Egzanp: Kado espesyal kominote Echanj Plus"
-                            />
+                            <input type="text" id="agent-gift-note" value="Kado bonis Echanj Plus" placeholder="Egzanp: Kado espesyal kominote Echanj Plus">
                         </div>
 
-                        <button type="button" id="btn-agent-send-gift" class="agent-btn agent-btn-gift">
-                            Voye Kado Jeneral Bay Tout Moun
-                        </button>
+                        <button type="button" id="btn-agent-send-gift" class="agent-btn agent-btn-gift">Voye Kado Jeneral Bay Tout Moun</button>
 
                         <div id="agent-gift-status" class="agent-status-msg" role="status" aria-live="polite"></div>
                     </div>
@@ -1015,48 +850,32 @@
         </main>
 
         <nav class="bottom-nav">
-            <button class="nav-item active" data-target="sec-akey">
-                <i class="fas fa-home"></i>
-                <span>Akèy</span>
-            </button>
-            <button class="nav-item" data-target="sec-echanj">
-                <i class="fas fa-sync-alt"></i>
-                <span>Echanj</span>
-            </button>
-            <button class="nav-item" data-target="sec-retre">
-                <i class="fas fa-wallet"></i>
-                <span>Retrè</span>
-            </button>
-            <button class="nav-item" data-target="sec-istorik">
-                <i class="fas fa-history"></i>
-                <span>Istorik</span>
-            </button>
-            <button class="nav-item" data-target="sec-chat">
-                <i class="fas fa-comments"></i>
-                <span>Chat</span>
-            </button>
-            <button class="nav-item" data-target="sec-ajan-teren">
-                <i class="fas fa-user-shield"></i>
-                <span>Ajan Teren</span>
-            </button>
-            <button class="nav-item" data-target="sec-sant-ajan">
-                <i class="fas fa-coins"></i>
-                <span>Kontwòl</span>
-            </button>
+            <button type="button" class="nav-item active" data-target="sec-akey"><i class="fas fa-home"></i><span>Akèy</span></button>
+            <button type="button" class="nav-item" data-target="sec-echanj"><i class="fas fa-sync-alt"></i><span>Echanj</span></button>
+            <button type="button" class="nav-item" data-target="sec-retre"><i class="fas fa-wallet"></i><span>Retrè</span></button>
+            <button type="button" class="nav-item" data-target="sec-istorik"><i class="fas fa-history"></i><span>Istorik</span></button>
+            <button type="button" class="nav-item" data-target="sec-chat"><i class="fas fa-comments"></i><span>Chat</span></button>
+            <button type="button" class="nav-item" data-target="sec-ajan-teren"><i class="fas fa-user-shield"></i><span>Ajan Teren</span></button>
+            <button type="button" class="nav-item" data-target="sec-sant-ajan"><i class="fas fa-coins"></i><span>Kontwòl</span></button>
         </nav>
 
     </div>
 
-    <script type="module" src="./admin-auth.js"></script>
-    <script type="module" src="site-control.js"></script>
-    <script type="module" src="./onoff.js"></script>
-    <script type="module" src="./operator-fees.js"></script>
-    <script type="module" src="./echanj.js"></script>
-    <script type="module" src="./retre.js"></script>
-    <script type="module" src="./admin-chat.js"></script>
-    <script type="module" src="./admin-field-agents.js"></script>
-    <script type="module" src="./istorik-admin.js"></script>
-    <script type="module" src="./agent-control.js"></script>
-     <script type="module" src="./admin-fraud.js"></script>
+    <script type="module" src="./admin-auth.js?v=20261220"></script>
+    <script type="module" src="./site-control.js?v=20261220"></script>
+    <script type="module" src="./onoff.js?v=20261220"></script>
+    <script type="module" src="./operator-fees.js?v=20261220"></script>
+    <script type="module" src="./echanj.js?v=20261220"></script>
+    <script type="module" src="./retre.js?v=20261220"></script>
+    <script type="module" src="./admin-chat.js?v=20261220"></script>
+    <script type="module" src="./admin-field-agents.js?v=20261220"></script>
+    <script type="module" src="./istorik-admin.js?v=20261220"></script>
+    <script type="module" src="./agent-control.js?v=20261220"></script>
+    <script type="module" src="./admin-fraud.js?v=20261220"></script>
+    <script>
+      window.addEventListener("pagehide", function () {
+        window.__EP_ADMIN_PAGE_HIDDEN__ = true;
+      });
+    </script>
 </body>
 </html>
