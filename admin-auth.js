@@ -29,12 +29,29 @@ const auth = getAuth(app);
 const rtdb = getDatabase(app, firebaseConfig.databaseURL);
 
 window.__ECHANJ_FIREBASE_APP__ = app;
+window.__ECHANJ_ADMIN_APP__ = app;
 window.__ECHANJ_RTDB_URL__ = firebaseConfig.databaseURL;
 window.__ECHANJ_AUTH__ = auth;
+window.__ECHANJ_ADMIN_AUTH__ = auth;
 window.__ECHANJ_RTDB__ = rtdb;
+window.__ECHANJ_ADMIN_RTDB__ = rtdb;
 
 let pinUnlockedUid = null;
 let cachedPinHash = null;
+
+function publishAdminState(isAdmin, pinVerified, uid = "") {
+  const cleanUid = String(uid || "");
+  const state = {
+    uid: cleanUid,
+    isAdmin: Boolean(isAdmin),
+    pinVerified: Boolean(pinVerified),
+    isReady: () => Boolean(isAdmin && pinVerified && cleanUid)
+  };
+  window.__ECHANJ_ADMIN__ = state;
+  window.dispatchEvent(new CustomEvent("echanj:adminState", { detail: state }));
+}
+
+publishAdminState(false, false, "");
 
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -73,7 +90,8 @@ function showSection(targetId) {
   document.getElementById("admin-sidebar-backdrop")?.classList.add("hidden");
 }
 
-function showPinGate(mode) {
+function showPinGate(mode, uid = "") {
+  publishAdminState(Boolean(uid), false, uid);
   document.getElementById("auth-screen")?.classList.add("hidden");
   document.getElementById("admin-panel")?.classList.remove("hidden");
   showSection("sec-admin-pin-gate");
@@ -84,7 +102,8 @@ function showPinGate(mode) {
   verifyCard?.classList.toggle("hidden", mode !== "verify");
 }
 
-function unlockAdminPanel() {
+function unlockAdminPanel(uid = auth.currentUser?.uid || "") {
+  publishAdminState(true, true, uid);
   document.getElementById("auth-screen")?.classList.add("hidden");
   document.getElementById("admin-panel")?.classList.remove("hidden");
   showSection("sec-akey");
@@ -93,6 +112,7 @@ function unlockAdminPanel() {
 function showLoginScreen() {
   pinUnlockedUid = null;
   cachedPinHash = null;
+  publishAdminState(false, false, "");
   document.getElementById("admin-panel")?.classList.add("hidden");
   document.getElementById("auth-screen")?.classList.remove("hidden");
 }
@@ -178,7 +198,7 @@ function bindForms() {
       await update(ref(rtdb, `admins/${user.uid}`), { pinUpdatedAt: Date.now() });
       cachedPinHash = hash;
       pinUnlockedUid = user.uid;
-      unlockAdminPanel();
+      unlockAdminPanel(user.uid);
     } catch (err) {
       const msg = isPermissionDenied(err)
         ? `RTDB refize ekriti PIN pou UID ${user.uid}. Verifye règ admins/${user.uid}.`
@@ -212,7 +232,7 @@ function bindForms() {
 
     errEl?.classList.add("hidden");
     pinUnlockedUid = user.uid;
-    unlockAdminPanel();
+    unlockAdminPanel(user.uid);
   });
 
   document.getElementById("btn-logout")?.addEventListener("click", async () => {
@@ -230,17 +250,19 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
+  publishAdminState(true, pinUnlockedUid === user.uid, user.uid);
+
   try {
     const snap = await get(ref(rtdb, `admins/${user.uid}/pinHash`));
     const pinHash = snap.exists() ? snap.val() : null;
     if (!pinHash) {
-      showPinGate("create");
+      showPinGate("create", user.uid);
     } else {
       cachedPinHash = pinHash;
       if (pinUnlockedUid === user.uid) {
-        unlockAdminPanel();
+        unlockAdminPanel(user.uid);
       } else {
-        showPinGate("verify");
+        showPinGate("verify", user.uid);
       }
     }
   } catch (err) {
@@ -253,6 +275,6 @@ onAuthStateChanged(auth, async (user) => {
       );
       return;
     }
-    showPinGate("verify");
+    showPinGate("verify", user.uid);
   }
 });
