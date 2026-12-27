@@ -1,10 +1,11 @@
 const nodemailer = require("nodemailer");
 
+const ADMIN_ALERT_EMAIL = "echanjplus@gmail.com";
+
 const ALLOWED_ORIGINS = new Set([
+  "https://paneln.netlify.app",
   "https://echanjpluss.netlify.app",
-  "https://echanjplus-ars.netlify.app",
-  // Ajoute URL Netlify / domèn pèsonalize sit Admin lan isit la si l diferan:
-  // "https://admin-echanjplus.netlify.app"
+  "https://echanjplus-ars.netlify.app"
 ]);
 
 function isAllowedOrigin(origin) {
@@ -37,7 +38,7 @@ exports.handler = async (event) => {
   const corsHeaders = {
     "Access-Control-Allow-Origin": isAllowedOrigin(origin)
       ? origin
-      : "https://echanjpluss.netlify.app",
+      : "https://paneln.netlify.app",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin"
@@ -77,13 +78,11 @@ exports.handler = async (event) => {
     };
   }
 
-  const isAdminAlert = Boolean(data.toAdmin) || String(data.recipientRole || "").toLowerCase() === "admin";
-  const adminEmail = String(
-    process.env.ADMIN_ALERT_EMAIL || process.env.SUPPORT_EMAIL || gmailUser
-  ).trim();
+  const isAdminAlert =
+    Boolean(data.toAdmin) || String(data.recipientRole || "").toLowerCase() === "admin";
 
   const rawToEmail = String(data.userEmail || data.email || "").trim();
-  const toEmail = isAdminAlert ? adminEmail : rawToEmail;
+  const toEmail = isAdminAlert ? ADMIN_ALERT_EMAIL : rawToEmail;
 
   if (!toEmail) {
     return {
@@ -119,7 +118,7 @@ exports.handler = async (event) => {
     const info = await transporter.sendMail({
       from: `"Échanj Plus" <${gmailUser}>`,
       to: toEmail,
-      replyTo: String(process.env.SUPPORT_EMAIL || gmailUser).trim(),
+      replyTo: ADMIN_ALERT_EMAIL,
       subject: data.subject || defaultSubject,
       text: data.bodyText || ""
     });
@@ -130,7 +129,8 @@ exports.handler = async (event) => {
       body: JSON.stringify({
         ok: true,
         messageId: info.messageId,
-        recipientRole: isAdminAlert ? "admin" : "customer"
+        recipientRole: isAdminAlert ? "admin" : "customer",
+        to: toEmail
       })
     };
   } catch (err) {
