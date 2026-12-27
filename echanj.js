@@ -15,6 +15,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
+const MAIL_WEBHOOK_URL = "https://echanjpluss.netlify.app/.netlify/functions/send-tx-email";
+const ADMIN_ALERT_EMAIL = "echanjplus@gmail.com";
 
 function resolveApp() {
   const g = typeof globalThis !== "undefined" ? globalThis : window;
@@ -63,7 +65,189 @@ let pendingRejectId = null;
 let isInitialized = false;
 let isDataListening = false;
 let isRtdbConnected = true;
+let transactionsInitialLoaded = false;
 let unsubs = [];
+
+function isRealEmailAddress(email) {
+  const e = String(email || "").trim().toLowerCase();
+  if (!e || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return false;
+  if (
+    e.includes("@echanj") ||
+    e.endsWith("@phone.local") ||
+    e.includes("phone.echanj") ||
+    e.startsWith("phone_")
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function resolveRealUserEmail(uid, tx = {}) {
+  const u = usersMap[uid] || {};
+  const candidates = [
+    tx.realEmail,
+    tx.contactEmail,
+    tx.gmail,
+    tx.userEmail,
+    tx.email,
+    u.realEmail,
+    u.contactEmail,
+    u.gmail,
+    u.email,
+    u.userEmail,
+    u.profile?.email
+  ];
+  for (const c of candidates) {
+    if (isRealEmailAddress(c)) return String(c).trim();
+  }
+  return "";
+}
+
+async function claimAlertLock(lockKey) {
+  const lockRef = ref(rtdb, `adminEmailAlerts/${lockKey}`);
+  const res = await runTransaction(lockRef, (curr) => {
+    if (curr && (curr.status === "sending" || curr.status === "sent")) return;
+    return { status: "sending", claimedAt: Date.now() };
+  });
+  return Boolean(res.committed);
+}
+
+async function finalizeAlertLock(lockKey, status, detail = "") {
+  const lockRef = ref(rtdb, `adminEmailAlerts/${lockKey}`);
+  await runTransaction(lockRef, (curr) => ({
+    ...(curr || {}),
+    status,
+    detail: String(detail || "").slice(0, 200),
+    updatedAt: Date.now()
+  })).catch(() => {});
+}
+
+async function sendAdminPendingMinuteAlert(tx) {
+  const id = String(tx.id || "").trim();
+  if (!id || normalizeStatus(tx.status) !== "pending") return;
+
+  const lockKey = `transactions_${id}_pending`;
+  const claimed = await claimAlertLock(lockKey);
+  if (!claimed) return;
+
+  try {
+    const uid = String(tx.uid || "").trim();
+    const customerName = getUserName(uid, tx.userPhone || tx.phone);
+    const customerEmail = resolveRealUserEmail(uid, tx) || "Pa gen imèl reyèl";
+    const amount = Number(tx.amount || 0);
+    const fee = Number(tx.feeAmount ?? 0);
+    const net = Number(tx.netAmount ?? amount);
+
+    const payload = {
+      txId: id,
+      status: "pending",
+      statusKey: "pending",
+      statusLabel: "An atant",
+      idempotencyKey: `admin_${lockKey}`,
+      toAdmin: true,
+      recipientRole: "admin",
+      userEmail: ADMIN_ALERT_EMAIL,
+      uid,
+      fullName: customerName,
+      type: tx.type || "echanj_minit",
+      rezo: tx.rezo || "minit",
+      amount,
+      feeAmount: fee,
+      netAmount: net,
+      subject: `[ADMIN Échanj Plus] Nouvo echanj minit pou trete — #${id} (${amount.toFixed(2)} HTG)`,
+      bodyText: [
+        "Alèt Admin — Nouvo demann echanj minit pou trete",
+        "",
+        `Referans: #${id}`,
+        `Rezo: ${String(tx.rezo || "--").toUpperCase()}`,
+        `Kliyan: ${customerName} | UID: ${uid || "--"}`,
+        `Nimewo ki voye minit: ${tx.userPhone || tx.phone || "--"}`,
+        `Imèl kliyan (rezoud): ${customerEmail}`,
+        `Montan: ${amount.toFixed(2)} HTG | Frè: ${fee.toFixed(2)} HTG | Nèt: ${net.toFixed(2)} HTG`,
+        "",
+        "Ouvri https://paneln.netlify.app/ pou w verifye epi apwouve oswa rejte."
+      ].join("\n")
+    };
+
+    const res = await fetch(MAIL_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      await finalizeAlertLock(lockKey, "failed", `http_${res.status}`);
+      return;
+    }
+    await finalizeAlertLock(lockKey, "sent", ADMIN_ALERT_EMAIL);
+  } catch (err) {
+    await finalizeAlertLock(lockKey, "failed", err?.message || "error");
+  }
+}
+
+async function sendCustomerMinuteStatusEmail(tx, newStatus, rejectReason = "") {
+  const uid = String(tx.uid || "").trim();
+  let customerEmail = resolveRealUserEmail(uid, tx);
+
+  if (!customerEmail && uid) {
+    try {
+      const snap = await get(ref(rtdb, `users/${uid}`));
+      if (snap.exists()) {
+        const u = snap.val() || {};
+        usersMap[uid] = u;
+        customerEmail = resolveRealUserEmail(uid, tx);
+      }
+    } catch (_) {}
+  }
+
+  if (!customerEmail) return;
+
+  const isApproved = newStatus === "approved";
+  const statusLabel = isApproved ? "Valide" : "Rejte";
+  const amount = Number(tx.amount || 0).toFixed(2);
+  const fee = Number(tx.feeAmount ?? 0).toFixed(2);
+  const net = Number(tx.netAmount ?? amount).toFixed(2);
+  const fullName = getUserName(uid, tx.userPhone || tx.phone);
+
+  const payload = {
+    txId: String(tx.id),
+    status: newStatus,
+    statusKey: newStatus,
+    statusLabel,
+    idempotencyKey: `${tx.id}_${newStatus}`,
+    toAdmin: false,
+    recipientRole: "customer",
+    userEmail: customerEmail,
+    uid,
+    fullName,
+    type: tx.type || "echanj_minit",
+    rezo: tx.rezo || "minit",
+    amount: Number(amount),
+    feeAmount: Number(fee),
+    netAmount: Number(net),
+    subject: `Échanj Plus — Tranzaksyon ${statusLabel.toLowerCase()} (#${tx.id})`,
+    bodyText: [
+      `Bonjou ${fullName},`,
+      "",
+      isApproved
+        ? `Tranzaksyon echanj minit ou an (#${tx.id}) valide avèk siksè.`
+        : `Tranzaksyon echanj minit ou an (#${tx.id}) rejte. Rezon: ${rejectReason || "Rejte pa administratè a"}.`,
+      `Rezo: ${String(tx.rezo || "--").toUpperCase()} | Montan: ${amount} HTG | Frè: ${fee} HTG | Nèt: ${net} HTG`,
+      "",
+      "Ekip Échanj Plus"
+    ].join("\n")
+  };
+
+  try {
+    await fetch(MAIL_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  } catch (err) {
+    console.warn("Pa t ka voye imèl kliyan (echanj):", err);
+  }
+}
 
 function formatHtg(val) {
   const num = Number(val) || 0;
@@ -422,6 +606,8 @@ async function approveRequest(id) {
         await update(userTxRef, updates);
       }
     }
+
+    await sendCustomerMinuteStatusEmail({ id, ...txData }, "approved");
   } catch (err) {
     alert("Pa t kapab apwouve demann lan: " + err.message);
   } finally {
@@ -466,7 +652,8 @@ async function confirmRejectRequest() {
 
     const txRef = ref(rtdb, `transactions/${id}`);
     const txSnap = await get(txRef);
-    const uid = txSnap.exists() ? txSnap.val()?.uid : allMinuteRequests.find((t) => t.id === id)?.uid;
+    const txData = txSnap.exists() ? txSnap.val() : (allMinuteRequests.find((t) => t.id === id) || {});
+    const uid = txData?.uid;
 
     await update(txRef, updates);
 
@@ -477,6 +664,8 @@ async function confirmRejectRequest() {
         await update(userTxRef, updates);
       }
     }
+
+    await sendCustomerMinuteStatusEmail({ id, ...txData }, "rejected", reason);
   } catch (err) {
     alert("Pa t kapab rejte demann lan: " + err.message);
   } finally {
@@ -552,22 +741,40 @@ function listenToData() {
 
   unsubs.push(
     onValue(ref(rtdb, "transactions"), (snap) => {
+      const prevById = new Map(allMinuteRequests.map((t) => [t.id, t]));
       const list = [];
+      const newlyPending = [];
+
       if (snap.exists()) {
         snap.forEach((child) => {
           const val = child.val() || {};
           const item = { id: child.key, ...val };
-          if (isMinuteExchange(item)) list.push(item);
+          if (isMinuteExchange(item)) {
+            list.push(item);
+            if (transactionsInitialLoaded && normalizeStatus(item.status) === "pending") {
+              const prev = prevById.get(item.id);
+              if (!prev || normalizeStatus(prev.status) !== "pending") {
+                newlyPending.push(item);
+              }
+            }
+          }
         });
       }
+
       list.sort((a, b) => {
         const aP = normalizeStatus(a.status) === "pending";
         const bP = normalizeStatus(b.status) === "pending";
         if (aP !== bP) return aP ? -1 : 1;
         return getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt);
       });
+
       allMinuteRequests = list;
+      transactionsInitialLoaded = true;
       renderEchanjView();
+
+      for (const tx of newlyPending) {
+        sendAdminPendingMinuteAlert(tx).catch(() => {});
+      }
     })
   );
 }
