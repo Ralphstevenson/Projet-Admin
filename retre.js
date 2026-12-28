@@ -9,10 +9,13 @@ import {
   remove,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import {
+  resolveRealUserEmail,
+  sendAdminPendingAlert,
+  sendCustomerStatusEmail
+} from "./admin-notify.js";
 
 const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
-const MAIL_WEBHOOK_URL = "https://echanjpluss.netlify.app/.netlify/functions/send-tx-email";
-const ADMIN_ALERT_EMAIL = "echanjplus@gmail.com";
 
 function resolveApp() {
   if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
@@ -50,183 +53,6 @@ let processingDocId = null;
 let pendingRejectDocId = null;
 let isInitialized = false;
 let withdrawalsInitialLoaded = false;
-
-function isRealEmailAddress(email) {
-  const e = String(email || "").trim().toLowerCase();
-  if (!e || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return false;
-  if (
-    e.includes("@echanj") ||
-    e.endsWith("@phone.local") ||
-    e.includes("phone.echanj") ||
-    e.startsWith("phone_")
-  ) {
-    return false;
-  }
-  return true;
-}
-
-function resolveRealUserEmail(uid, tx = {}) {
-  const u = usersProfileMap[uid] || {};
-  const candidates = [
-    tx.realEmail,
-    tx.contactEmail,
-    tx.gmail,
-    tx.userEmail,
-    tx.email,
-    u.realEmail,
-    u.contactEmail,
-    u.gmail,
-    u.email,
-    u.userEmail,
-    u.profile?.email
-  ];
-  for (const c of candidates) {
-    if (isRealEmailAddress(c)) return String(c).trim();
-  }
-  return "";
-}
-
-async function claimAlertLock(lockKey) {
-  const lockRef = ref(rtdb, `adminEmailAlerts/${lockKey}`);
-  const res = await runTransaction(lockRef, (curr) => {
-    if (curr && (curr.status === "sending" || curr.status === "sent")) return;
-    return { status: "sending", claimedAt: Date.now() };
-  });
-  return Boolean(res.committed);
-}
-
-async function finalizeAlertLock(lockKey, status, detail = "") {
-  const lockRef = ref(rtdb, `adminEmailAlerts/${lockKey}`);
-  await runTransaction(lockRef, (curr) => ({
-    ...(curr || {}),
-    status,
-    detail: String(detail || "").slice(0, 200),
-    updatedAt: Date.now()
-  })).catch(() => {});
-}
-
-async function sendAdminPendingWithdrawalAlert(tx) {
-  const id = String(tx.id || "").trim();
-  if (!id || normalizeStatus(tx.status) !== "pending") return;
-
-  const lockKey = `withdrawals_${id}_pending`;
-  const claimed = await claimAlertLock(lockKey);
-  if (!claimed) return;
-
-  try {
-    const uid = String(tx.uid || "").trim();
-    const customerName = getUserDisplayName(uid, tx.receiver, tx.phone);
-    const customerEmail = resolveRealUserEmail(uid, tx) || "Pa gen imèl reyèl";
-    const amount = Number(tx.amount || 0);
-
-    const payload = {
-      txId: id,
-      status: "pending",
-      statusKey: "pending",
-      statusLabel: "An atant",
-      idempotencyKey: `admin_${lockKey}`,
-      toAdmin: true,
-      recipientRole: "admin",
-      userEmail: ADMIN_ALERT_EMAIL,
-      uid,
-      fullName: customerName,
-      type: "retre",
-      rezo: tx.method || tx.methodKey || "retrè",
-      amount,
-      feeAmount: Number(tx.feeAmount ?? 0),
-      netAmount: Number(tx.netAmount ?? amount),
-      subject: `[ADMIN Échanj Plus] Nouvo retrè pou trete — #${id} (${amount.toFixed(2)} HTG)`,
-      bodyText: [
-        "Alèt Admin — Nouvo demann retrè pou trete",
-        "",
-        `Referans: #${id}`,
-        `Metòd: ${tx.method || tx.methodKey || "--"}`,
-        `Kliyan: ${customerName} | UID: ${uid || "--"}`,
-        `Nimewo kont: ${tx.phone ? `+509 ${tx.phone}` : "--"} | Titulè: ${tx.receiver || "--"}`,
-        `Imèl kliyan (rezoud): ${customerEmail}`,
-        `Montan: ${amount.toFixed(2)} HTG`,
-        "",
-        "Ouvri https://paneln.netlify.app/ pou w verifye epi apwouve oswa rejte."
-      ].join("\n")
-    };
-
-    const res = await fetch(MAIL_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-
-    if (!res.ok) {
-      await finalizeAlertLock(lockKey, "failed", `http_${res.status}`);
-      return;
-    }
-    await finalizeAlertLock(lockKey, "sent", ADMIN_ALERT_EMAIL);
-  } catch (err) {
-    await finalizeAlertLock(lockKey, "failed", err?.message || "error");
-  }
-}
-
-async function sendCustomerWithdrawalStatusEmail(tx, newStatus, rejectReason = "") {
-  const uid = String(tx.uid || "").trim();
-  let customerEmail = resolveRealUserEmail(uid, tx);
-
-  if (!customerEmail && uid) {
-    try {
-      const snap = await get(ref(rtdb, `users/${uid}`));
-      if (snap.exists()) {
-        const u = snap.val() || {};
-        usersProfileMap[uid] = u;
-        customerEmail = resolveRealUserEmail(uid, tx);
-      }
-    } catch (_) {}
-  }
-
-  if (!customerEmail) return;
-
-  const isApproved = newStatus === "approved";
-  const statusLabel = isApproved ? "Valide" : "Rejte";
-  const amount = Number(tx.amount || 0).toFixed(2);
-  const fullName = getUserDisplayName(uid, tx.receiver, tx.phone);
-
-  const payload = {
-    txId: String(tx.id),
-    status: newStatus,
-    statusKey: newStatus,
-    statusLabel,
-    idempotencyKey: `${tx.id}_${newStatus}`,
-    toAdmin: false,
-    recipientRole: "customer",
-    userEmail: customerEmail,
-    uid,
-    fullName,
-    type: "retre",
-    rezo: tx.method || tx.methodKey || "retrè",
-    amount: Number(amount),
-    feeAmount: 0,
-    netAmount: Number(amount),
-    subject: `Échanj Plus — Retrè ${statusLabel.toLowerCase()} (#${tx.id})`,
-    bodyText: [
-      `Bonjou ${fullName},`,
-      "",
-      isApproved
-        ? `Demann retrè ou an (#${tx.id}) apwouve avèk siksè.`
-        : `Demann retrè ou an (#${tx.id}) rejte. Rezon: ${rejectReason || "Rejte pa administratè a"}.`,
-      `Metòd: ${tx.method || tx.methodKey || "--"} | Montan: ${amount} HTG | Kont: ${tx.phone ? `+509 ${tx.phone}` : "--"}`,
-      "",
-      "Ekip Échanj Plus"
-    ].join("\n")
-  };
-
-  try {
-    await fetch(MAIL_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-  } catch (err) {
-    console.warn("Pa t ka voye imèl kliyan (retrè):", err);
-  }
-}
 
 function formatHtg(val) {
   const num = Number(val) || 0;
@@ -293,7 +119,7 @@ function getUserSecondaryInfo(uid) {
   const u = usersProfileMap[uid] || {};
   const parts = [];
   if (u.phone || u.telephone) parts.push(u.phone || u.telephone);
-  const realMail = resolveRealUserEmail(uid);
+  const realMail = resolveRealUserEmail(uid, {}, usersProfileMap);
   if (realMail) parts.push(realMail);
   if (uid) parts.push(`UID: ${uid}`);
   return parts.join(" • ");
@@ -545,13 +371,33 @@ async function approveRetreRequest(docId) {
   renderRetreView();
 
   try {
-    await update(ref(rtdb, `withdrawals/${docId}`), {
+    const txRef = ref(rtdb, `withdrawals/${docId}`);
+    const txSnap = await get(txRef);
+    const txData = txSnap.exists() ? txSnap.val() : item;
+    const uid = txData?.uid || item.uid;
+    const refundAmt = Number(txData?.amount ?? item.amount) || 0;
+    const now = Date.now();
+    const adminUid = auth.currentUser?.uid || "admin";
+
+    await update(txRef, {
       status: "approved",
       statusLabel: "Approuvé",
-      approvedAt: Date.now(),
-      approvedBy: auth.currentUser?.uid || "admin"
+      approvedAt: now,
+      approvedBy: adminUid
     });
-    await sendCustomerWithdrawalStatusEmail(item, "approved");
+
+    if (uid && !txData?.balanceRefunded && refundAmt < 0) {
+      await runTransaction(ref(rtdb, `users/${uid}/balance`), (curr) => (Number(curr) || 0) + Math.abs(refundAmt));
+    }
+
+    await sendCustomerStatusEmail({
+      rtdb,
+      source: "withdrawals",
+      tx: { id: docId, ...txData },
+      newStatus: "approved",
+      customerName: getUserDisplayName(uid, txData?.receiver || item.receiver, txData?.phone || item.phone),
+      usersMap: usersProfileMap
+    });
     alert(`Demann retrè ${docId} (${formatHtg(item.amount)}) apwouve.`);
   } catch (err) {
     console.error("Erè apwobasyon retrè RTDB:", err);
@@ -592,14 +438,28 @@ async function confirmRejectRetreRequest() {
   renderRetreView();
 
   try {
-    await update(ref(rtdb, `withdrawals/${docId}`), {
+    const txRef = ref(rtdb, `withdrawals/${docId}`);
+    const txSnap = await get(txRef);
+    const txData = txSnap.exists() ? txSnap.val() : item;
+    const uid = txData?.uid || item.uid;
+
+    await update(txRef, {
       status: "rejected",
       statusLabel: "Rejeté",
       rejectReason: reasonText,
       rejectedAt: Date.now(),
       rejectedBy: auth.currentUser?.uid || "admin"
     });
-    await sendCustomerWithdrawalStatusEmail(item, "rejected", reasonText);
+
+    await sendCustomerStatusEmail({
+      rtdb,
+      source: "withdrawals",
+      tx: { id: docId, ...txData },
+      newStatus: "rejected",
+      rejectReason: reasonText,
+      customerName: getUserDisplayName(uid, txData?.receiver || item.receiver, txData?.phone || item.phone),
+      usersMap: usersProfileMap
+    });
   } catch (err) {
     console.error("Erè rejè retrè RTDB:", err);
     alert("Pa t kapab rejte demann retrè a: " + err.message);
@@ -680,7 +540,13 @@ function listenToWithdrawalsRtdb() {
       renderRetreView();
 
       for (const tx of newlyPending) {
-        sendAdminPendingWithdrawalAlert(tx).catch(() => {});
+        sendAdminPendingAlert({
+          rtdb,
+          source: "withdrawals",
+          tx,
+          customerName: getUserDisplayName(tx.uid, tx.receiver, tx.phone),
+          usersMap: usersProfileMap
+        }).catch(() => {});
       }
     },
     (err) => {
