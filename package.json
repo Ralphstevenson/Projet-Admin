@@ -1,0 +1,12 @@
+{
+  "name": "echanj-plus-admin-panel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Admin panel functions for Échanj Plus",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16"
+  }
+}
