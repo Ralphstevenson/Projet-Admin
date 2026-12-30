@@ -20,7 +20,7 @@ import {
 } from "./admin-notify.js";
 
 const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
-const DEFAULT_PUSH_ENDPOINT = "https://echanjplus-ars.netlify.app/.netlify/functions/send-approval-push";
+const DEFAULT_PUSH_ENDPOINT = "/.netlify/functions/send-push";
 
 function resolveApp() {
   const g = typeof globalThis !== "undefined" ? globalThis : window;
@@ -395,12 +395,13 @@ async function sendApprovalPushNotification({ uid, title, message, txId, categor
     DEFAULT_PUSH_ENDPOINT
   ).trim();
   const headers = { "Content-Type": "application/json" };
-  if (g.__ECHANJ_PUSH_WEBHOOK_SECRET__) {
-    headers["x-webhook-secret"] = String(g.__ECHANJ_PUSH_WEBHOOK_SECRET__);
+  const secret = g.__ECHANJ_PUSH_WEBHOOK_SECRET__ || window?.EP_PUSH_WEBHOOK_SECRET__ || "";
+  if (secret) {
+    headers["x-webhook-secret"] = String(secret);
   }
 
   try {
-    await fetch(endpoint, {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers,
       body: JSON.stringify({
@@ -408,9 +409,14 @@ async function sendApprovalPushNotification({ uid, title, message, txId, categor
         title,
         message,
         txId: String(txId || ""),
-        category
+        category,
+        tabCategory: category
       })
     });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.warn("[echanj] Repons push OneSignal:", res.status, errText);
+    }
   } catch (err) {
     console.warn("[echanj] Pa t ka voye push OneSignal:", err);
   }
@@ -429,7 +435,9 @@ async function writeExchangeNotification({ uid, id, status, txData, reason = "" 
   try {
     await push(ref(rtdb, "notifications"), {
       userId: String(uid),
+      txId: String(id || ""),
       type: "exchange",
+      tabCategory: "echanj",
       status,
       title,
       message,
