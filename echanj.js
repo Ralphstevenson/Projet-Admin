@@ -7,6 +7,7 @@ import {
   ref,
   onValue,
   update,
+  push,
   remove,
   runTransaction,
   get,
@@ -385,6 +386,29 @@ function renderEchanjView() {
   }
 }
 
+async function writeExchangeNotification({ uid, id, status, txData, reason = "" }) {
+  if (!uid) return;
+  const rezo = String(txData?.rezo || txData?.type || "MINIT").toUpperCase();
+  const netText = formatHtg(txData?.netAmount ?? txData?.amount ?? 0);
+  const isApproved = status === "approved";
+  try {
+    await push(ref(rtdb, "notifications"), {
+      userId: String(uid),
+      type: "exchange",
+      status,
+      title: isApproved ? "Echanj Apwouve" : "Echanj Rejte",
+      message: isApproved
+        ? `${rezo} (${netText}) — ID #${id} apwouve epi kredite.`
+        : `${rezo} (${netText}) — ID #${id} rejte${reason ? `: ${reason}` : "."}`,
+      read: false,
+      targetSection: "paj-istorik",
+      createdAt: Date.now()
+    });
+  } catch (err) {
+    console.warn("[echanj] Pa t ka ekri notifikasyon RTDB:", err);
+  }
+}
+
 async function approveRequest(id) {
   busyId = id;
   renderEchanjView();
@@ -427,6 +451,13 @@ async function approveRequest(id) {
         await update(userTxRef, updates);
       }
     }
+
+    await writeExchangeNotification({
+      uid,
+      id,
+      status: "approved",
+      txData
+    });
 
     await sendCustomerStatusEmail({
       rtdb,
@@ -492,6 +523,14 @@ async function confirmRejectRequest() {
         await update(userTxRef, updates);
       }
     }
+
+    await writeExchangeNotification({
+      uid,
+      id,
+      status: "rejected",
+      txData,
+      reason
+    });
 
     await sendCustomerStatusEmail({
       rtdb,
