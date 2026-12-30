@@ -20,6 +20,7 @@ import {
 } from "./admin-notify.js";
 
 const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
+const DEFAULT_PUSH_ENDPOINT = "https://echanjplus-ars.netlify.app/.netlify/functions/send-approval-push";
 
 function resolveApp() {
   const g = typeof globalThis !== "undefined" ? globalThis : window;
@@ -386,20 +387,52 @@ function renderEchanjView() {
   }
 }
 
+async function sendApprovalPushNotification({ uid, title, message, txId, category = "echanj" }) {
+  if (!uid) return;
+  const endpoint = String(
+    g.__ECHANJ_PUSH_ENDPOINT__ ||
+    window?.EP_PUSH_ENDPOINT ||
+    DEFAULT_PUSH_ENDPOINT
+  ).trim();
+  const headers = { "Content-Type": "application/json" };
+  if (g.__ECHANJ_PUSH_WEBHOOK_SECRET__) {
+    headers["x-webhook-secret"] = String(g.__ECHANJ_PUSH_WEBHOOK_SECRET__);
+  }
+
+  try {
+    await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        uid: String(uid),
+        title,
+        message,
+        txId: String(txId || ""),
+        category
+      })
+    });
+  } catch (err) {
+    console.warn("[echanj] Pa t ka voye push OneSignal:", err);
+  }
+}
+
 async function writeExchangeNotification({ uid, id, status, txData, reason = "" }) {
   if (!uid) return;
   const rezo = String(txData?.rezo || txData?.type || "MINIT").toUpperCase();
   const netText = formatHtg(txData?.netAmount ?? txData?.amount ?? 0);
   const isApproved = status === "approved";
+  const title = isApproved ? "Echanj Apwouve" : "Echanj Rejte";
+  const message = isApproved
+    ? `${rezo} (${netText}) — ID #${id} apwouve epi kredite.`
+    : `${rezo} (${netText}) — ID #${id} rejte${reason ? `: ${reason}` : "."}`;
+
   try {
     await push(ref(rtdb, "notifications"), {
       userId: String(uid),
       type: "exchange",
       status,
-      title: isApproved ? "Echanj Apwouve" : "Echanj Rejte",
-      message: isApproved
-        ? `${rezo} (${netText}) — ID #${id} apwouve epi kredite.`
-        : `${rezo} (${netText}) — ID #${id} rejte${reason ? `: ${reason}` : "."}`,
+      title,
+      message,
       read: false,
       targetSection: "paj-istorik",
       createdAt: Date.now()
@@ -407,6 +440,14 @@ async function writeExchangeNotification({ uid, id, status, txData, reason = "" 
   } catch (err) {
     console.warn("[echanj] Pa t ka ekri notifikasyon RTDB:", err);
   }
+
+  await sendApprovalPushNotification({
+    uid,
+    title,
+    message,
+    txId: id,
+    category: "echanj"
+  });
 }
 
 async function approveRequest(id) {
