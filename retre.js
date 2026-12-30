@@ -17,7 +17,7 @@ import {
 } from "./admin-notify.js";
 
 const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
-const DEFAULT_PUSH_ENDPOINT = "https://echanjplus-ars.netlify.app/.netlify/functions/send-approval-push";
+const DEFAULT_PUSH_ENDPOINT = "/.netlify/functions/send-push";
 
 function resolveApp() {
   if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
@@ -378,7 +378,7 @@ async function sendApprovalPushNotification({ uid, title, message, txId, categor
   }
 
   try {
-    await fetch(endpoint, {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers,
       body: JSON.stringify({
@@ -386,9 +386,14 @@ async function sendApprovalPushNotification({ uid, title, message, txId, categor
         title,
         message,
         txId: String(txId || ""),
-        category
+        category,
+        tabCategory: category
       })
     });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.warn("[retre] Repons push OneSignal:", res.status, errText);
+    }
   } catch (err) {
     console.warn("[retre] Pa t ka voye push OneSignal:", err);
   }
@@ -406,7 +411,9 @@ async function writeWithdrawalNotification({ uid, docId, status, amount, reason 
   try {
     await push(ref(rtdb, "notifications"), {
       userId: String(uid),
+      txId: String(docId || ""),
       type: "withdrawal",
+      tabCategory: "retre",
       status,
       title,
       message,
