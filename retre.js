@@ -17,6 +17,7 @@ import {
 } from "./admin-notify.js";
 
 const DEFAULT_RTDB_URL = "https://echanj-plus-default-rtdb.firebaseio.com";
+const DEFAULT_PUSH_ENDPOINT = "https://echanjplus-ars.netlify.app/.netlify/functions/send-approval-push";
 
 function resolveApp() {
   if (window.__ECHANJ_FIREBASE_APP__) return window.__ECHANJ_FIREBASE_APP__;
@@ -364,19 +365,51 @@ function renderRetreView() {
   }
 }
 
+async function sendApprovalPushNotification({ uid, title, message, txId, category = "retre" }) {
+  if (!uid) return;
+  const endpoint = String(
+    window.__ECHANJ_PUSH_ENDPOINT__ ||
+    window.EP_PUSH_ENDPOINT ||
+    DEFAULT_PUSH_ENDPOINT
+  ).trim();
+  const headers = { "Content-Type": "application/json" };
+  if (window.__ECHANJ_PUSH_WEBHOOK_SECRET__) {
+    headers["x-webhook-secret"] = String(window.__ECHANJ_PUSH_WEBHOOK_SECRET__);
+  }
+
+  try {
+    await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        uid: String(uid),
+        title,
+        message,
+        txId: String(txId || ""),
+        category
+      })
+    });
+  } catch (err) {
+    console.warn("[retre] Pa t ka voye push OneSignal:", err);
+  }
+}
+
 async function writeWithdrawalNotification({ uid, docId, status, amount, reason = "" }) {
   if (!uid) return;
   const amtText = formatHtg(amount);
   const isApproved = status === "approved";
+  const title = isApproved ? "Retrè Apwouve" : "Retrè Rejte";
+  const message = isApproved
+    ? `Demann retrè ${amtText} (#${docId}) apwouve.`
+    : `Demann retrè ${amtText} (#${docId}) rejte${reason ? `: ${reason}` : "."}`;
+
   try {
     await push(ref(rtdb, "notifications"), {
       userId: String(uid),
       type: "withdrawal",
       status,
-      title: isApproved ? "Retrè Apwouve" : "Retrè Rejte",
-      message: isApproved
-        ? `Demann retrè ${amtText} (#${docId}) apwouve.`
-        : `Demann retrè ${amtText} (#${docId}) rejte${reason ? `: ${reason}` : "."}`,
+      title,
+      message,
       read: false,
       targetSection: "paj-istorik",
       createdAt: Date.now()
@@ -384,6 +417,14 @@ async function writeWithdrawalNotification({ uid, docId, status, amount, reason 
   } catch (err) {
     console.warn("[retre] Pa t ka ekri notifikasyon RTDB:", err);
   }
+
+  await sendApprovalPushNotification({
+    uid,
+    title,
+    message,
+    txId: docId,
+    category: "retre"
+  });
 }
 
 async function syncUserWithdrawalHistory(uid, docId, patch) {
