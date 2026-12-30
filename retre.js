@@ -386,6 +386,19 @@ async function writeWithdrawalNotification({ uid, docId, status, amount, reason 
   }
 }
 
+async function syncUserWithdrawalHistory(uid, docId, patch) {
+  if (!uid || !docId) return;
+  try {
+    const userTxRef = ref(rtdb, `users/${uid}/user_transactions/${docId}`);
+    const snap = await get(userTxRef);
+    if (snap.exists()) {
+      await update(userTxRef, patch);
+    }
+  } catch (err) {
+    console.warn("[retre] Pa t ka senkronize user_transactions:", err);
+  }
+}
+
 async function approveRetreRequest(docId) {
   const item = allWithdrawals.find((t) => t.id === docId);
   if (!item) return;
@@ -402,16 +415,20 @@ async function approveRetreRequest(docId) {
     const now = Date.now();
     const adminUid = auth.currentUser?.uid || "admin";
 
-    await update(txRef, {
+    const approvedPatch = {
       status: "approved",
       statusLabel: "Approuvé",
       approvedAt: now,
       approvedBy: adminUid
-    });
+    };
+
+    await update(txRef, approvedPatch);
 
     if (uid && !txData?.balanceRefunded && refundAmt < 0) {
       await runTransaction(ref(rtdb, `users/${uid}/balance`), (curr) => (Number(curr) || 0) + Math.abs(refundAmt));
     }
+
+    await syncUserWithdrawalHistory(uid, docId, approvedPatch);
 
     await writeWithdrawalNotification({
       uid,
@@ -472,14 +489,18 @@ async function confirmRejectRetreRequest() {
     const txSnap = await get(txRef);
     const txData = txSnap.exists() ? txSnap.val() : item;
     const uid = txData?.uid || item.uid;
+    const now = Date.now();
 
-    await update(txRef, {
+    const rejectedPatch = {
       status: "rejected",
       statusLabel: "Rejeté",
       rejectReason: reasonText,
-      rejectedAt: Date.now(),
+      rejectedAt: now,
       rejectedBy: auth.currentUser?.uid || "admin"
-    });
+    };
+
+    await update(txRef, rejectedPatch);
+    await syncUserWithdrawalHistory(uid, docId, rejectedPatch);
 
     await writeWithdrawalNotification({
       uid,
