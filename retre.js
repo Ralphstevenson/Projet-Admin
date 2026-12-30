@@ -4,6 +4,7 @@ import {
   getDatabase,
   ref,
   get,
+  push,
   onValue,
   update,
   remove,
@@ -363,6 +364,28 @@ function renderRetreView() {
   }
 }
 
+async function writeWithdrawalNotification({ uid, docId, status, amount, reason = "" }) {
+  if (!uid) return;
+  const amtText = formatHtg(amount);
+  const isApproved = status === "approved";
+  try {
+    await push(ref(rtdb, "notifications"), {
+      userId: String(uid),
+      type: "withdrawal",
+      status,
+      title: isApproved ? "Retrè Apwouve" : "Retrè Rejte",
+      message: isApproved
+        ? `Demann retrè ${amtText} (#${docId}) apwouve.`
+        : `Demann retrè ${amtText} (#${docId}) rejte${reason ? `: ${reason}` : "."}`,
+      read: false,
+      targetSection: "paj-istorik",
+      createdAt: Date.now()
+    });
+  } catch (err) {
+    console.warn("[retre] Pa t ka ekri notifikasyon RTDB:", err);
+  }
+}
+
 async function approveRetreRequest(docId) {
   const item = allWithdrawals.find((t) => t.id === docId);
   if (!item) return;
@@ -389,6 +412,13 @@ async function approveRetreRequest(docId) {
     if (uid && !txData?.balanceRefunded && refundAmt < 0) {
       await runTransaction(ref(rtdb, `users/${uid}/balance`), (curr) => (Number(curr) || 0) + Math.abs(refundAmt));
     }
+
+    await writeWithdrawalNotification({
+      uid,
+      docId,
+      status: "approved",
+      amount: refundAmt
+    });
 
     await sendCustomerStatusEmail({
       rtdb,
@@ -449,6 +479,14 @@ async function confirmRejectRetreRequest() {
       rejectReason: reasonText,
       rejectedAt: Date.now(),
       rejectedBy: auth.currentUser?.uid || "admin"
+    });
+
+    await writeWithdrawalNotification({
+      uid,
+      docId,
+      status: "rejected",
+      amount: txData?.amount ?? item.amount,
+      reason: reasonText
     });
 
     await sendCustomerStatusEmail({
